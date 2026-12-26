@@ -17,6 +17,8 @@ NEXUS runs entirely in your browser. No account, no server, no tracking: your da
 
 ## Free tools
 - [Invoice generator](https://fbq4thgt.github.io/nexus-plattform/tools/en/invoice-generator.html)
+- [Profit margin calculator](https://fbq4thgt.github.io/nexus-plattform/tools/en/profit-margin-calculator.html)
+- [Subscription cost calculator](https://fbq4thgt.github.io/nexus-plattform/tools/en/subscription-cost-calculator.html)
 - [Freelance rate calculator](https://fbq4thgt.github.io/nexus-plattform/tools/en/freelance-rate-calculator.html)
 - [EU261 flight delay compensation calculator](https://fbq4thgt.github.io/nexus-plattform/tools/en/eu261-compensation-calculator.html)
 - German: [Gewinnmarge](https://fbq4thgt.github.io/nexus-plattform/tools/profit-calculator.html) · [Stundensatz](https://fbq4thgt.github.io/nexus-plattform/tools/hourly-rate.html) · [Kündigungsfrist](https://fbq4thgt.github.io/nexus-plattform/tools/notice-period.html) · [Fluggastrechte](https://fbq4thgt.github.io/nexus-plattform/tools/flight-compensation.html) · [Hochzeitsbudget](https://fbq4thgt.github.io/nexus-plattform/tools/wedding-budget.html) · [Ausgaben](https://fbq4thgt.github.io/nexus-plattform/tools/expense-tracker.html)
