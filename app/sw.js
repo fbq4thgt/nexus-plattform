@@ -1,5 +1,5 @@
 // Offline-Cache: App-Hülle zuerst aus dem Netz, bei Ausfall aus dem Cache.
-const C = 'nexus-v3';
+const C = 'nexus-v4';
 const FILES = ['./', './index.html', './app.css', './app.js', './i18n.js', './i18n-en.js', './icon.svg', './icon-192.png', './icon-512.png', './manifest.webmanifest', '../assets/nexus.css'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));

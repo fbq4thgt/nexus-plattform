@@ -114,7 +114,7 @@ const M = {
 const AREAS = [
   ['ÜBERSICHT', 'blue', [['dashboard', 'Dashboard'], ['inbox', 'Posteingang (KI-Backoffice)']]],
   ['NEXUS LIFE', 'blue', [['tx', 0], ['forecast', 'Finanz-Prognose'], ['contracts', 0], ['home', 0], ['properties', 0], ['pets', 0], ['trips', 0], ['tasks', 0], ['docs', 0], ['goals', 0], ['family', 0], ['claims', 0], ['skills', 0], ['estate', 0]]],
-  ['NEXUS BUSINESS', 'green', [['customers', 0], ['orders', 0], ['invoices', 'Angebote & Rechnungen'], ['services', 0], ['employees', 0], ['shifts', 'Schichtplan'], ['stock', 0], ['reorder', 'Bestellvorschläge'], ['supplierPrices', 0], ['supply', 'SupplyRadar – Preisvergleich'], ['profit', 'Gewinnanalyse'], ['revenue', 'RevenuePilot – Szenarien'], ['opps', 0], ['tenders', 0], ['industry', 'Branchenvorlagen']]],
+  ['NEXUS BUSINESS', 'green', [['customers', 0], ['orders', 0], ['board', 'Auftrags-Board'], ['invoices', 'Angebote & Rechnungen'], ['services', 0], ['employees', 0], ['shifts', 'Schichtplan'], ['stock', 0], ['reorder', 'Bestellvorschläge'], ['supplierPrices', 0], ['supply', 'SupplyRadar – Preisvergleich'], ['profit', 'Gewinnanalyse'], ['revenue', 'RevenuePilot – Szenarien'], ['opps', 0], ['tenders', 0], ['industry', 'Branchenvorlagen']]],
   ['NEXUS MARKET', 'purple', [['market', 'Erweiterungen'], ['develop', 'Für Entwickler']]],
   ['NEXUS PARTNERS', 'yellow', [['partners', 0], ['conversions', 0], ['links', 'Links & White-Label']]],
   ['PLATTFORM', 'gray', [['automation', 'NEXUS Automation'], ['agents', 'NEXUS AI Agents'], ['id', 'NEXUS ID & Lizenzen'], ['settings', 'Einstellungen & Teilen']]],
@@ -307,13 +307,27 @@ function listView(mod) {
   const head = def.h || Object.values(def.f).slice(0, 5).map(x => x[0]);
   let extra = '';
   if (mod === 'contracts') { const y = S.data.contracts.reduce((a, r) => a + yearCost(r), 0); extra = `<div class="cards"><div class="card"><div class="k">Fixkosten pro Jahr</div><div class="v">${eur(y)}</div><div class="s">${eur(y / 12)} pro Monat</div></div><div class="card"><div class="k">Fristen in 60 Tagen</div><div class="v">${S.data.contracts.filter(r => { const d = daysUntil(contractDates(r).deadline); return d !== null && d <= 60; }).length}</div></div></div><div class="toolbar"><button class="btn" id="fromText">Vertrag aus Text erkennen</button></div>${(() => { const rec = findRecurring(); return rec.length ? `<div class="panel"><h3>Wiederkehrende Zahlungen erkannt</h3><p class="muted small">Aus deinen Umsätzen: gleiche Empfänger, ähnlicher Betrag, regelmäßiger Abstand. Noch nicht als Vertrag eingetragen.</p><table><thead><tr><th>Empfänger</th><th>Betrag</th><th>Zahlweise</th><th>pro Jahr</th><th>Zahlungen</th><th></th></tr></thead><tbody>${rec.map((r, i) => `<tr><td data-l="Empfänger">${esc(r.name)}</td><td data-l="Betrag">${eur(r.cost)}</td><td data-l="Zahlweise">${r.interval}</td><td data-l="pro Jahr">${eur(yearCost(r))}</td><td data-l="Zahlungen">${r.n}× · zuletzt ${fmtD(r.last)}</td><td><button class="btn sm primary" data-recadd="${i}">Als Vertrag anlegen</button></td></tr>`).join('')}</tbody></table></div>` : ''; })()}`; }
-  if (mod === 'tx') { const mo = today().slice(0, 7); const m = S.data.tx.filter(r => (r.date || '').startsWith(mo)); const out = m.filter(r => r.kind !== 'Einnahme').reduce((a, r) => a + num(r.amount), 0), inc = m.filter(r => r.kind === 'Einnahme').reduce((a, r) => a + num(r.amount), 0); extra = `<div class="toolbar"><button class="btn" id="csvImp">Kontoauszug importieren (CSV)</button></div><div class="cards"><div class="card"><div class="k">Einnahmen ${mo}</div><div class="v">${eur(inc)}</div></div><div class="card"><div class="k">Ausgaben ${mo}</div><div class="v">${eur(out)}</div></div><div class="card"><div class="k">Saldo</div><div class="v">${eur(inc - out)}</div></div></div>${budgetPanel()}`; }
+  if (mod === 'tx') { const mo = today().slice(0, 7); const m = S.data.tx.filter(r => (r.date || '').startsWith(mo)); const out = m.filter(r => r.kind !== 'Einnahme').reduce((a, r) => a + num(r.amount), 0), inc = m.filter(r => r.kind === 'Einnahme').reduce((a, r) => a + num(r.amount), 0); extra = `<div class="toolbar"><button class="btn" id="csvImp">Kontoauszug importieren (CSV)</button></div><div class="cards"><div class="card"><div class="k">Einnahmen ${mo}</div><div class="v">${eur(inc)}</div></div><div class="card"><div class="k">Ausgaben ${mo}</div><div class="v">${eur(out)}</div></div><div class="card"><div class="k">Saldo</div><div class="v">${eur(inc - out)}</div></div></div>${budgetPanel()}${cashChart()}`; }
   if (mod === 'trips' && has('travel')) extra = `<div class="note" style="margin-bottom:12px">Travel Assistant aktiv: In jeder Reise erzeugt „Packliste“ eine Liste passend zu Dauer und Reiseart.</div>`;
   if (mod === 'partners') extra = `<div class="note" style="margin-bottom:12px">Die Provision wird auf den <b>Nettobetrag</b> gerechnet, also ohne Umsatzsteuer. Verkäufe trägst du mit Beleg unter „Partner-Verkäufe“ ein. Erfundene Verkäufe zählen nicht.</div>`;
   return `${extra}<div class="toolbar"><button class="btn primary" id="add">+ Neu</button><span class="muted small">${rows.length} Einträge</span></div>
   <div class="panel" style="padding:0;overflow:auto"><table><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}<th></th></tr></thead><tbody>
   ${rows.map(r => `<tr>${cols(r).map((c, n) => `<td data-l="${esc(head[n] || '')}">${c}</td>`).join('')}<td style="white-space:nowrap">${mod === 'trips' && has('travel') ? `<button class="btn sm" data-pack="${r.id}">Packliste</button> ` : ''}<button class="btn sm" data-edit="${r.id}">Bearbeiten</button></td></tr>`).join('') || `<tr><td colspan="${head.length + 1}" class="muted">Noch keine Einträge.</td></tr>`}
   </tbody></table></div>`;
+}
+function monthTotals(n = 6) {
+  const d = new Date(today()), ms = [];
+  for (let i = n - 1; i >= 0; i--) { const x = new Date(d.getFullYear(), d.getMonth() - i, 1); ms.push(x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0')); }
+  return ms.map(m => { const r = S.data.tx.filter(t => (t.date || '').startsWith(m)); return { m, inc: r.filter(t => t.kind === 'Einnahme').reduce((a, t) => a + num(t.amount), 0), out: r.filter(t => t.kind !== 'Einnahme').reduce((a, t) => a + num(t.amount), 0) }; });
+}
+// Gruppierte Balken, Slots 1/2 der validierten Dark-Palette (blau/orange), Legende + Tabelle als Textalternative.
+function cashChart() {
+  const d = monthTotals(); if (!d.some(x => x.inc || x.out)) return '';
+  const W = 640, H = 200, P = 34, max = Math.max(...d.flatMap(x => [x.inc, x.out])) || 1, gw = (W - P) / d.length, bw = Math.min(28, gw / 2 - 6), y = v => H - 20 - (v / max) * (H - 40);
+  const bar = (x, v, c, lbl) => { const top = y(v), h = H - 20 - top; return h <= 0 ? '' : `<path d="M${x},${H - 20}V${top + Math.min(4, h)}q0,-4 4,-4h${bw - 8}q4,0 4,4V${H - 20}Z" fill="${c}"><title>${lbl}</title></path>`; };
+  const ticks = [0, .5, 1].map(f => `<line x1="${P}" x2="${W}" y1="${y(max * f)}" y2="${y(max * f)}" stroke="#262b36"/><text x="${P - 6}" y="${y(max * f) + 4}" text-anchor="end" fill="#8b93a7" font-size="10">${Math.round(max * f / 100) / 10}k</text>`).join('');
+  const bars = d.map((x, i) => { const cx = P + gw * i + gw / 2; return bar(cx - bw - 1, x.inc, '#338ced', `${x.m} Einnahmen: ${eur(x.inc)}`) + bar(cx + 1, x.out, '#e76624', `${x.m} Ausgaben: ${eur(x.out)}`) + `<text x="${cx}" y="${H - 5}" text-anchor="middle" fill="#8b93a7" font-size="10">${x.m.slice(5)}/${x.m.slice(2, 4)}</text>`; }).join('');
+  return `<div class="panel"><h3>Einnahmen und Ausgaben, letzte 6 Monate</h3><div class="small" style="display:flex;gap:14px;margin-bottom:6px"><span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#338ced"></i> Einnahmen</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#e76624"></i> Ausgaben</span></div><svg id="cashSvg" viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Einnahmen und Ausgaben je Monat">${ticks}${bars}</svg><details><summary class="small muted">Als Tabelle</summary><table><thead><tr><th>Monat</th><th>Einnahmen</th><th>Ausgaben</th><th>Saldo</th></tr></thead><tbody>${d.map(x => `<tr><td>${x.m}</td><td>${eur(x.inc)}</td><td>${eur(x.out)}</td><td>${eur(x.inc - x.out)}</td></tr>`).join('')}</tbody></table></details></div>`;
 }
 function budgetPanel() {
   const st = budgetStatus(), cats = M.tx.f.cat[1].options.filter(c => c !== 'Gehalt');
@@ -418,6 +432,12 @@ V.reorder = () => {
   const bySup = {}; low.forEach(r => (bySup[r.supplier || 'ohne Lieferant'] ||= []).push(r));
   return `<div class="cards"><div class="card"><div class="k">Artikel nachbestellen</div><div class="v">${low.length}</div></div><div class="card"><div class="k">Bestellwert</div><div class="v">${eur(low.reduce((a, r) => a + r.val, 0))}</div></div></div>
   ${Object.entries(bySup).map(([s, rs]) => `<div class="panel"><h3>${esc(s)} · ${eur(rs.reduce((a, r) => a + r.val, 0))}</h3><table><thead><tr><th>Artikel</th><th>Bestand</th><th>Bestellen</th><th>Wert</th></tr></thead><tbody>${rs.map(r => `<tr><td>${esc(r.name)} <span class="muted">${esc(r.sku)}</span></td><td>${r.qty}</td><td><b>${r.q}</b></td><td>${eur(r.val)}</td></tr>`).join('')}</tbody></table><button class="btn sm" data-copyorder="${esc(s)}">Bestelltext kopieren</button></div>`).join('') || '<div class="panel muted">Alles über Meldebestand.</div>'}`;
+};
+const STAGES = ['Anfrage', 'Angebot', 'Auftrag', 'In Arbeit', 'Abgeschlossen', 'Verloren'];
+function moveOrder(id, status) { const o = S.data.orders.find(x => x.id === id); if (!o || !STAGES.includes(status)) return false; o.status = status; save(); return true; }
+V.board = () => {
+  if (!PLANS[S.plan].business) return businessGate();
+  return `<p class="muted small">Karten zwischen den Spalten ziehen oder mit ← → verschieben. Summe je Spalte = Auftragswert.</p><div class="board" style="display:grid;grid-template-columns:repeat(${STAGES.length},minmax(180px,1fr));gap:10px;overflow:auto">${STAGES.map(st => { const os = S.data.orders.filter(o => (o.status || 'Anfrage') === st); return `<div class="panel col" data-col="${st}" style="padding:10px;min-height:200px"><div style="display:flex;justify-content:space-between"><b>${esc(st)}</b><span class="muted small">${os.length}</span></div><div class="muted small" style="margin-bottom:8px">${eur(os.reduce((a, o) => a + num(o.value), 0))}</div>${os.map(o => { const m = margin(o), i = STAGES.indexOf(st); return `<div class="card" draggable="true" data-card="${o.id}" style="margin-bottom:8px;cursor:grab"><b class="small">${esc(o.title)}</b><span class="muted small">${esc(o.customer)}</span><span class="small">${eur(o.value)} · <span class="pill ${m.pct < S.settings.minMargin ? 'p-red' : 'p-green'}">${m.pct.toFixed(0)} %</span></span><span>${i > 0 ? `<button class="btn sm" data-mv="${o.id}|${STAGES[i - 1]}" aria-label="zurück">←</button>` : ''} ${i < STAGES.length - 1 ? `<button class="btn sm" data-mv="${o.id}|${STAGES[i + 1]}" aria-label="weiter">→</button>` : ''}</span></div>`; }).join('')}</div>`; }).join('')}</div>`;
 };
 V.supply = () => {
   if (!PLANS[S.plan].business) return businessGate(); if (!has('supply')) return lockedView('supply');
@@ -605,6 +625,31 @@ function findRecurring() {
   }
   return out.sort((a, b) => yearCost(b) - yearCost(a));
 }
+/* ---------- Befehlspalette (Strg+K): Ansichten, Datensätze, Aktionen ---------- */
+function rowLabel(mod, r) { const def = modDef(mod); const k = Object.keys(def.f); return [r[k[0]], r[k[1]]].filter(x => x && typeof x !== 'boolean').join(' · '); }
+function searchAll(q) {
+  q = q.trim().toLowerCase(); if (!q) return [];
+  const T = x => (window.nxT ? nxT(x) : x);
+  const out = [];
+  AREAS.flatMap(a => a[2]).forEach(([k, l]) => { const n = T(l || M[k].t); if (n.toLowerCase().includes(q) || k.includes(q)) out.push({ kind: 'view', label: n, go: '#/' + k }); });
+  [['Beispieldaten laden', () => loadDemo()], ['Fristen in Kalender (.ics)', () => $('#icsAll') ? $('#icsAll').click() : (location.hash = '#/dashboard')], ['Backup exportieren', () => (location.hash = '#/settings')], ['Kontoauszug importieren (CSV)', () => { location.hash = '#/tx'; setTimeout(csvDialog, 50); }], ['Automationen jetzt ausführen', () => { toast(runRules() + ' neue Aufgaben'); render(); }]]
+    .forEach(([l, fn]) => { if (T(l).toLowerCase().includes(q)) out.push({ kind: 'action', label: T(l), fn }); });
+  for (const mod of [...Object.keys(M), ...Object.keys(S.custom)]) {
+    const def = modDef(mod); if (def.ext && !has(def.ext)) continue;
+    for (const r of S.data[mod] || []) if (Object.values(r).some(v => typeof v === 'string' && v.toLowerCase().includes(q))) out.push({ kind: 'row', label: rowLabel(mod, r), sub: T(def.t), mod, id: r.id });
+  }
+  for (const i of S.data.invoices) if ((i.no + ' ' + i.customer).toLowerCase().includes(q)) out.push({ kind: 'row', label: i.no + ' · ' + i.customer, sub: T(i.type), inv: i.id });
+  return out.slice(0, 30);
+}
+function palette() {
+  modal(`<input id="pq" placeholder="Suchen: Ansicht, Kunde, Vertrag, Rechnung, Aktion …" autocomplete="off"><div id="pr" style="margin-top:10px;max-height:60vh;overflow:auto"></div><p class="muted small" style="margin:8px 0 0">↑ ↓ wählen · Enter öffnen · Esc schließen</p>`);
+  let res = [], sel = 0;
+  const draw = () => { $('#pr').innerHTML = res.map((r, i) => `<div data-pi="${i}" style="padding:8px 10px;border-radius:8px;cursor:pointer;${i === sel ? 'background:#232835' : ''}"><span class="pill ${{ view: 'p-blue', action: 'p-green', row: 'p-gray' }[r.kind]}">${{ view: 'Ansicht', action: 'Aktion', row: 'Eintrag' }[r.kind]}</span> ${esc(r.label)} ${r.sub ? `<span class="muted small">· ${esc(r.sub)}</span>` : ''}</div>`).join('') || (($('#pq').value || '').trim() ? '<p class="muted">Nichts gefunden.</p>' : ''); document.querySelectorAll('[data-pi]').forEach(el => el.onclick = () => openRes(+el.dataset.pi)); };
+  const openRes = i => { const r = res[i]; if (!r) return; closeModal(); if (r.kind === 'view') location.hash = r.go; else if (r.kind === 'action') r.fn(); else if (r.inv) { location.hash = '#/invoices'; setTimeout(() => invEditor(r.inv), 50); } else { location.hash = '#/' + r.mod; setTimeout(() => editRow(r.mod, r.id), 50); } };
+  const q = $('#pq'); q.focus();
+  q.oninput = () => { res = searchAll(q.value); sel = 0; draw(); };
+  q.onkeydown = e => { if (e.key === 'ArrowDown') { sel = Math.min(sel + 1, res.length - 1); draw(); e.preventDefault(); } else if (e.key === 'ArrowUp') { sel = Math.max(sel - 1, 0); draw(); e.preventDefault(); } else if (e.key === 'Enter') openRes(sel); else if (e.key === 'Escape') closeModal(); };
+}
 function notifyDue() {
   if (!('Notification' in window) || Notification.permission !== 'granted' || S.lastNotify === today()) return;
   const due = S.data.tasks.filter(t => !t.done && t.due && daysUntil(t.due) <= 0);
@@ -642,6 +687,9 @@ function bind() {
   on('[data-rev]', e => { S.settings.rev[e.currentTarget.dataset.rev] = num(e.currentTarget.value); save(); render(); });
   on('#icsAll', () => { const it = deadlines(); if (!it.length) return toast('Keine Fristen'); download(S.brand.name.replace(/\W+/g, '_') + '_Fristen.ics', toIcs(it), 'text/calendar'); toast(it.length + ' Termine exportiert'); });
   on('#csvImp', csvDialog);
+  on('[data-mv]', e => { const [id, st] = e.currentTarget.dataset.mv.split('|'); moveOrder(id, st); render(); });
+  document.querySelectorAll('[data-card]').forEach(c => c.addEventListener('dragstart', e => e.dataTransfer.setData('text/plain', c.dataset.card)));
+  document.querySelectorAll('[data-col]').forEach(c => { c.addEventListener('dragover', e => e.preventDefault()); c.addEventListener('drop', e => { e.preventDefault(); if (moveOrder(e.dataTransfer.getData('text/plain'), c.dataset.col)) render(); }); });
   on('[data-profile]', e => applyProfile(e.currentTarget.dataset.profile));
   on('#slang', e => { localStorage.setItem('nexus.lang', e.currentTarget.value); location.reload(); });
   on('[data-budget]', e => { const v = num(e.currentTarget.value); if (v > 0) S.settings.budgets[e.currentTarget.dataset.budget] = v; else delete S.settings.budgets[e.currentTarget.dataset.budget]; save(); render(); });
@@ -682,9 +730,11 @@ function bind() {
   on('#share', () => { const open = S.data.tasks.filter(t => !t.done); const html = `<!DOCTYPE html><meta charset="utf-8"><title>${esc(S.brand.name)} Bericht</title><body style="font-family:system-ui;max-width:700px;margin:40px auto"><h1>Übersicht ${fmtD(today())}</h1><h2>Offene Aufgaben (${open.length})</h2><ul>${open.map(t => `<li>${esc(t.title)} ${t.due ? '– ' + fmtD(t.due) : ''}</li>`).join('')}</ul><h2>Fixkosten</h2><p>${eur(S.data.contracts.reduce((a, r) => a + yearCost(r), 0))} pro Jahr</p>${S.settings.footer ? `<p style="color:#888;font-size:12px">Erstellt mit ${esc(S.brand.name)}</p>` : ''}</body>`; download('bericht-' + today() + '.html', html, 'text/html'); });
 }
 function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+$('#palBtn').addEventListener('click', () => palette());
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); palette(); } });
 $('#search').addEventListener('input', () => { const r = route(); if (modDef(r)) { $('#view').innerHTML = listView(r); bind(); } });
 window.addEventListener('hashchange', () => { document.body.classList.remove('menu-open'); render(); });
 $('#burger').addEventListener('click', () => document.body.classList.toggle('menu-open'));
 runRules(); render(); notifyDue();
 if (navigator.storage?.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => { });
-window.NEXUS = { S: () => S, applyProfile, PROFILES, budgetStatus, findRecurring, payee, deadlines, toIcs, parseCSV, deNum, anyDate, detectCols, catGuess, importTx, flightComp, skillPlan, oppScore, tenderFit, supplyPlan, revenuePlan, runRules, extractContract, classify, contractDates, invTotal, packList, loadDemo, clearDemo, margin };
+window.NEXUS = { S: () => S, monthTotals, moveOrder, searchAll, palette, applyProfile, PROFILES, budgetStatus, findRecurring, payee, deadlines, toIcs, parseCSV, deNum, anyDate, detectCols, catGuess, importTx, flightComp, skillPlan, oppScore, tenderFit, supplyPlan, revenuePlan, runRules, extractContract, classify, contractDates, invTotal, packList, loadDemo, clearDemo, margin };
