@@ -36,6 +36,8 @@ const NX_LANG = localStorage.getItem('nexus.lang') || ((navigator.language || 'd
     [/^(.+) \/ (Std|Stk|Monat|m²|Tag)$/, (m, a, u) => `${a} / ${({ Std: 'h', Stk: 'pc', Monat: 'month', 'm²': 'm²', Tag: 'day' })[u]}`],
     [/^(\d+) T$/, (m, n) => `${n} d`], [/^(\d+) J\.$/, (m, n) => `${n} y`], [/^(\d+) gewonnen$/, (m, n) => `${n} won`], [/^(\d+) verloren$/, (m, n) => `${n} lost`],
     [/^([\d,]+) € einmalig$/, (m, a) => `€${a.replace(',', '.')} one-off`], [/^unter (\d+) % Marge$/, (m, n) => `below ${n} % margin`],
+    [/^Letztes Backup vor (\d+) Tagen\.$/, (m, n) => `Last backup ${n} days ago.`],
+    [/^Eingerichtet: (.+)$/, (m, a) => 'Set up: ' + t(a)],
     [/^Aktiviert: (.+)$/, (m, a) => 'Activated: ' + a],
   ];
   function pat(s) { const k = s.trim(); for (const [re, f] of P) { const m = k.match(re); if (m) { const r = f(...m); if (r) return s.replace(k, r); } } const sp = k.includes(' · ') && parts(k, ' · '); return sp ? s.replace(k, sp) : null; }

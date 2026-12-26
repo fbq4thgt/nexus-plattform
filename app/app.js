@@ -49,6 +49,17 @@ const INDUSTRY = {
   selbst: { n: 'Selbstständige / Freelancer', services: [['Stundensatz', 75, 0, 'Std'], ['Tagessatz', 560, 0, 'Tag']] },
 };
 
+const PROFILES = {
+  privat: { n: 'Privat', d: 'Finanzen, Verträge & Abos, Haushalt, Reisen, Reklamationen.', plan: 'free', ext: ['finance_ai', 'claims', 'estate', 'travel'], go: 'contracts' },
+  selbst: { n: 'Selbstständig / Freelancer', d: 'Kunden, Angebote & Rechnungen, Stundensatz, Chancen – plus dein Privatbereich.', plan: 'pro', ext: ['invoice_auto', 'opps', 'revpilot', 'finance_ai'], ind: 'selbst', go: 'customers' },
+  handwerk: { n: 'Handwerk / Betrieb', d: 'Aufträge, Rechnungen, Schichten, Lager mit Preisvergleich, Ausschreibungen.', plan: 'pro', ext: ['invoice_auto', 'scheduler', 'inv_intel', 'supply', 'tenders'], ind: 'handwerk', go: 'orders' },
+  vermieter: { n: 'Vermieter', d: 'Objekte, Mieter, offene Mieten, Verträge und Wartung.', plan: 'free', ext: ['realestate', 'finance_ai'], go: 'properties' },
+};
+function applyProfile(k) {
+  const p = PROFILES[k]; S.plan = p.plan; p.ext.forEach(e => S.ext.includes(e) || S.ext.push(e)); S.profile = k;
+  if (p.ind) INDUSTRY[p.ind].services.forEach(s => { if (!S.data.services.some(x => x.name === s[0])) S.data.services.push({ id: uid(), name: s[0], price: s[1], cost: s[2], unit: s[3] }); });
+  save(); location.hash = '#/' + p.go; render(); toast('Eingerichtet: ' + p.n);
+}
 /* ---------- Module (generische Listen) ---------- */
 const sel = (...o) => ({ type: 'select', options: o });
 const M = {
@@ -325,7 +336,9 @@ V.dashboard = () => {
   const openInv = S.data.invoices.filter(i => i.type === 'Rechnung' && i.status === 'offen');
   const low = S.data.stock.filter(r => num(r.qty) <= num(r.reorder)).length;
   const pipe = S.data.orders.filter(o => ['Angebot', 'Auftrag', 'In Arbeit'].includes(o.status)).reduce((a, o) => a + num(o.value), 0);
-  return `${S.demo ? `<div class="note" style="margin-bottom:14px">Beispieldaten aktiv. <button class="btn sm" id="clearDemo">Beispieldaten löschen</button></div>` : (!Object.values(S.data).some(v => Array.isArray(v) && v.length) ? `<div class="panel"><h3>Willkommen bei ${esc(S.brand.name)}</h3><p class="muted">Leg los mit eigenen Daten oder schau dir die Plattform mit Beispieldaten an.</p><button class="btn primary" id="loadDemo">Beispieldaten laden</button></div>` : '')}
+  const own = !S.demo && Object.values(S.data).some(v => Array.isArray(v) && v.length), bAge = S.lastBackup ? -daysUntil(S.lastBackup) : null;
+  const backupNote = own && (bAge === null || bAge > 30) ? `<div class="note" style="margin-bottom:14px">${bAge === null ? 'Noch kein Backup.' : 'Letztes Backup vor ' + bAge + ' Tagen.'} Deine Daten liegen nur in diesem Browser. <a class="btn sm" href="#/settings">Backup exportieren</a></div>` : '';
+  return `${backupNote}${S.demo ? `<div class="note" style="margin-bottom:14px">Beispieldaten aktiv. <button class="btn sm" id="clearDemo">Beispieldaten löschen</button></div>` : (!Object.values(S.data).some(v => Array.isArray(v) && v.length) ? `<div class="panel"><h3>Willkommen bei ${esc(S.brand.name)}</h3><p class="muted">Leg los mit eigenen Daten oder schau dir die Plattform mit Beispieldaten an.</p><button class="btn primary" id="loadDemo">Beispieldaten laden</button><h3 style="margin-top:18px">Oder direkt einrichten: Wofür nutzt du NEXUS?</h3><div class="mkt">${Object.entries(PROFILES).map(([k, p]) => `<div class="card"><b>${esc(p.n)}</b><span class="small">${esc(p.d)}</span><button class="btn sm primary" data-profile="${k}">So einrichten</button></div>`).join('')}</div></div>` : '')}
   <div class="cards">
     <div class="card"><div class="k">Offene Aufgaben</div><div class="v">${open.length}</div><div class="s">${open.filter(t => daysUntil(t.due) < 0).length} überfällig</div></div>
     <div class="card"><div class="k">Fristen ≤ 60 Tage</div><div class="v">${up.length}</div><div class="s">Verträge, Garantien, Impfungen …</div></div>
@@ -629,6 +642,7 @@ function bind() {
   on('[data-rev]', e => { S.settings.rev[e.currentTarget.dataset.rev] = num(e.currentTarget.value); save(); render(); });
   on('#icsAll', () => { const it = deadlines(); if (!it.length) return toast('Keine Fristen'); download(S.brand.name.replace(/\W+/g, '_') + '_Fristen.ics', toIcs(it), 'text/calendar'); toast(it.length + ' Termine exportiert'); });
   on('#csvImp', csvDialog);
+  on('[data-profile]', e => applyProfile(e.currentTarget.dataset.profile));
   on('#slang', e => { localStorage.setItem('nexus.lang', e.currentTarget.value); location.reload(); });
   on('[data-budget]', e => { const v = num(e.currentTarget.value); if (v > 0) S.settings.budgets[e.currentTarget.dataset.budget] = v; else delete S.settings.budgets[e.currentTarget.dataset.budget]; save(); render(); });
   on('[data-recadd]', e => { const r = findRecurring()[+e.currentTarget.dataset.recadd]; editRow('contracts', null, { name: r.name, provider: r.name, cost: r.cost, interval: r.interval, start: r.last, term: r.interval === 'jährlich' ? 12 : 1, renew: r.interval === 'jährlich' ? 12 : 1, notice: 30 }); });
@@ -662,7 +676,7 @@ function bind() {
   on('#agadd', () => { const n = $('#agn').value.trim(); if (!n) return toast('Name fehlt'); S.agents.push({ id: 'a' + uid(), name: n, goal: $('#agg').value, rules: [...$('#agr').selectedOptions].map(o => o.value), llm: false }); save(); render(); });
   on('#usave', () => { S.user = { name: $('#un').value, email: $('#ue').value }; save(); render(); toast('Gespeichert'); });
   on('#ssave', () => { S.settings.minMargin = num($('#smm').value); S.settings.tenderKw = $('#stkw').value; S.settings.footer = $('#sfoot').checked; S.settings.apiKey = $('#skey').value.trim(); S.settings.model = $('#smod').value.trim() || 'claude-haiku-5-5'; save(); toast('Gespeichert'); render(); });
-  on('#exp', () => { const s = JSON.parse(JSON.stringify(S)); s.settings.apiKey = ''; download('nexus-backup-' + today() + '.json', JSON.stringify(s, null, 1), 'application/json'); });
+  on('#exp', () => { S.lastBackup = today(); save(); const s = JSON.parse(JSON.stringify(S)); s.settings.apiKey = ''; download('nexus-backup-' + today() + '.json', JSON.stringify(s, null, 1), 'application/json'); });
   on('#imp', e => { const f = e.currentTarget.files[0]; if (!f) return; f.text().then(t => { const s = JSON.parse(t); if (s.v !== 1 || !s.data) return toast('Keine NEXUS-Sicherung'); S = Object.assign(blank(), s); save(); render(); toast('Importiert'); }); });
   on('#wipe', () => { if (confirm('Wirklich ALLE Daten in diesem Browser löschen?')) { localStorage.removeItem(LS); S = blank(); render(); } });
   on('#share', () => { const open = S.data.tasks.filter(t => !t.done); const html = `<!DOCTYPE html><meta charset="utf-8"><title>${esc(S.brand.name)} Bericht</title><body style="font-family:system-ui;max-width:700px;margin:40px auto"><h1>Übersicht ${fmtD(today())}</h1><h2>Offene Aufgaben (${open.length})</h2><ul>${open.map(t => `<li>${esc(t.title)} ${t.due ? '– ' + fmtD(t.due) : ''}</li>`).join('')}</ul><h2>Fixkosten</h2><p>${eur(S.data.contracts.reduce((a, r) => a + yearCost(r), 0))} pro Jahr</p>${S.settings.footer ? `<p style="color:#888;font-size:12px">Erstellt mit ${esc(S.brand.name)}</p>` : ''}</body>`; download('bericht-' + today() + '.html', html, 'text/html'); });
@@ -672,4 +686,5 @@ $('#search').addEventListener('input', () => { const r = route(); if (modDef(r))
 window.addEventListener('hashchange', () => { document.body.classList.remove('menu-open'); render(); });
 $('#burger').addEventListener('click', () => document.body.classList.toggle('menu-open'));
 runRules(); render(); notifyDue();
-window.NEXUS = { S: () => S, budgetStatus, findRecurring, payee, deadlines, toIcs, parseCSV, deNum, anyDate, detectCols, catGuess, importTx, flightComp, skillPlan, oppScore, tenderFit, supplyPlan, revenuePlan, runRules, extractContract, classify, contractDates, invTotal, packList, loadDemo, clearDemo, margin };
+if (navigator.storage?.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => { });
+window.NEXUS = { S: () => S, applyProfile, PROFILES, budgetStatus, findRecurring, payee, deadlines, toIcs, parseCSV, deNum, anyDate, detectCols, catGuess, importTx, flightComp, skillPlan, oppScore, tenderFit, supplyPlan, revenuePlan, runRules, extractContract, classify, contractDates, invTotal, packList, loadDemo, clearDemo, margin };
