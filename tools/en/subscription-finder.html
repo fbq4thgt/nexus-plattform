@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Find forgotten subscriptions in your bank statement (CSV) – free, no upload</title>
+<meta name="description" content="Free subscription finder: open your bank's CSV export and find recurring charges, price increases and annual renewals. Runs entirely in your browser, nothing is uploaded, no bank login.">
+<link rel="alternate" hreflang="en" href="https://fbq4thgt.github.io/nexus-plattform/tools/en/subscription-finder.html">
+<link rel="alternate" hreflang="de" href="https://fbq4thgt.github.io/nexus-plattform/tools/abo-finder.html">
+<link rel="stylesheet" href="../../assets/nexus.css">
+</head>
+<body>
+<div class="nav"><div class="in"><b><a href="../../en.html" style="color:inherit;text-decoration:none">NEXUS</a></b><a href="subscription-finder.html">Subscription finder</a><a href="invoice-generator.html">Invoice generator</a><a href="profit-margin-calculator.html">Profit margin</a><a href="subscription-cost-calculator.html">Subscriptions</a><a href="freelance-rate-calculator.html">Freelance rate</a><a href="eu261-compensation-calculator.html">EU261 compensation</a><span class="spacer"></span><a href="../abo-finder.html" class="small">Deutsch</a><a class="btn primary" href="../../app/index.html">Open app</a></div></div>
+<div class="wrap">
+<span class="badge b-success">Free tool</span>
+<h1 style="margin-top:.4em">Find forgotten subscriptions in your bank statement</h1>
+<p>Download your transactions from online banking as a CSV file (the last 12 months are usually enough) and open it here. The finder looks for charges to the same payee with a similar amount at monthly or yearly intervals and shows what each one costs per year. The file is read only in your browser; nothing is uploaded and no bank login is needed.</p>
+<div class="box bordered">
+  <div class="grid g3">
+    <label>Bank statement (CSV)<input type="file" id="file" accept=".csv,text/csv,.txt"></label>
+    <label>No export at hand?<button class="btn" id="demo" type="button">See an example</button></label>
+  </div>
+  <div class="grid g3" id="tiles" style="margin-top:12px"></div>
+  <div id="out"></div>
+  <div id="hint" class="note" hidden></div>
+</div>
+<h2>How the detection works</h2>
+<p>Same payee, 25–35 days apart (monthly) or 350–380 days apart (yearly), and each amount within 10% of the previous one. One price change is allowed when at least three payments show the pattern; you then see the old and the new price. Charges through PayPal, Apple, Google Play or Klarna are listed separately, because several subscriptions can hide behind one of them. A single larger payment to an insurer or software vendor is flagged as a possible annual renewal.</p>
+<p>The finder reads common CSV layouts with columns such as "Date", "Description" or "Payee" and "Amount". Dates can be YYYY-MM-DD, DD/MM/YYYY or MM/DD/YYYY; the order is worked out from the whole file.</p>
+<table><thead><tr><th>Option</th><th>Good for</th><th>Limit</th></tr></thead><tbody>
+<tr><td>Scrolling through statements by hand</td><td>short periods</td><td>annual plans and small amounts slip through</td></tr>
+<tr><td>Subscription apps with bank access</td><td>ongoing monitoring</td><td>you hand your bank connection to a service, often paid</td></tr>
+<tr><td>This finder</td><td>a quick overview, no account, no upload</td><td>doesn't remind you before renewals</td></tr>
+<tr><td>NEXUS LIFE</td><td>save subscriptions as contracts, yearly fixed costs, a reminder before every notice deadline</td><td>re-import the CSV now and then</td></tr>
+</tbody></table>
+<div class="box bordered" style="margin-top:24px">
+  <span class="badge b-info">Found some – now what?</span>
+  <p class="titlelg">Keep them in NEXUS and cancel in time</p>
+  <p class="small" style="margin:0">Import the same CSV into NEXUS: every detected subscription becomes a contract with one click, with notice period, reminder and calendar export. Free, no account, your data stays in your browser.</p>
+  <a class="btn primary" href="../../app/index.html#/tx">Import the statement into NEXUS</a>
+</div>
+<p class="caption" style="margin-top:20px">Everything runs in your browser. No data is sent anywhere. Questions or ideas: <a href="https://discord.gg/SpCWqRawbZ" rel="noopener">Discord</a>.</p>
+</div>
+<script src="../../app/bank.js"></script>
+<script>
+const $=id=>document.getElementById(id),B=window.NXBank,esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur=v=>(Number(v)||0).toLocaleString('en-IE',{style:'currency',currency:'EUR'}),fd=s=>s?new Date(s+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
+const IV={monatlich:'monthly','jährlich':'yearly'};
+const tile=(k,v,c='t-blue')=>`<div class="tile ${c}"><span class="xs">${k.toUpperCase()}</span><span class="titlexl">${v}</span></div>`;
+// CSV text → result; also used by tests (window.run).
+function run(text){const rows=B.parseCSV(text),hi=B.findHeader(rows),map=B.detectCols(rows[hi]||[]);if(map.date<0||map.amount<0)return null;map.us=B.usDates(rows.slice(hi+1),map.date);
+ const tx=rows.slice(hi+1).map(r=>B.rowToTx(r,map)).filter(Boolean);return {tx,rec:B.recurring(tx),hints:B.hints(tx)};}
+window.run=run;
+function show(res){const h=$('hint');
+ if(!res){$('tiles').innerHTML='';$('out').innerHTML='';h.hidden=false;h.textContent='No date and amount columns were found in this file. Is it the CSV export of your transactions (not a PDF)?';return}
+ const y=res.rec.reduce((a,r)=>a+B.yearCost(r),0);
+ $('tiles').innerHTML=tile('Subscriptions found',res.rec.length)+tile('Cost per year',eur(y),'t-yellow')+tile('per month',eur(y/12),'t-purple');
+ h.hidden=!!res.rec.length;h.textContent=res.rec.length?'':`${res.tx.length} transactions read, but no regular pattern found. Monthly plans need at least 2 months of data, yearly plans 2 years – or check the hints below.`;
+ const H=res.hints;
+ $('out').innerHTML=(res.rec.length?`<table style="margin-top:12px"><thead><tr><th>Payee</th><th>Amount</th><th>Interval</th><th>Per year</th><th>Payments</th><th>Next around</th></tr></thead><tbody>${res.rec.map(r=>`<tr><td>${esc(r.name)}</td><td>${eur(r.cost)}${r.hike?`<br><span class="small">Price ${r.hike.to>r.hike.from?'increased':'decreased'}: ${eur(r.hike.from)} → ${eur(r.hike.to)}</span>`:''}</td><td>${IV[r.interval]||r.interval}</td><td>${eur(B.yearCost(r))}</td><td>${r.n}×</td><td>${fd(r.next)}</td></tr>`).join('')}</tbody></table>`:'')
+  +(H.agg.length?`<p class="small" style="margin-top:14px"><b>Worth a closer look – aggregator payees:</b> several subscriptions can hide behind these. Check inside each account.</p><ul>${H.agg.map(a=>`<li>${esc(a.name)}: ${a.n} charges, ${eur(a.sum)} in total</li>`).join('')}</ul>`:'')
+  +(H.yearly.length?`<p class="small" style="margin-top:14px"><b>Possible annual renewal:</b> a single larger payment – does it come back every year?</p><ul>${H.yearly.map(v=>`<li>${esc(v.name)}: ${eur(v.cost)} on ${fd(v.date)} · next around ${fd(v.renew)}</li>`).join('')}</ul>`:'');}
+$('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const buf=await f.arrayBuffer();let t=new TextDecoder('utf-8').decode(buf);if(t.includes('\uFFFD'))t=new TextDecoder('windows-1252').decode(buf);show(run(t));});
+// Example: made-up transactions of the last months, DD/MM/YYYY like many UK/IE banks.
+$('demo').addEventListener('click',()=>{const d=new Date(),day=(m,x)=>{const t=new Date(d.getFullYear(),d.getMonth()-m,x);return String(t.getDate()).padStart(2,'0')+'/'+String(t.getMonth()+1).padStart(2,'0')+'/'+t.getFullYear()};
+ const L=['Date,Description,Amount'],add=(m,x,rest)=>{if(new Date(d.getFullYear(),d.getMonth()-m,x)<=d)L.push(day(m,x)+','+rest)};
+ for(let m=0;m<=5;m++){add(m,3,`NETFLIX.COM,${m>2?'-10.99':'-13.99'}`);add(m,15,'SPOTIFY,-10.99');add(m,1,'PUREGYM MEMBERSHIP,-24.99');add(m,6,`TESCO STORES,-${40+m}.20`);add(m,20,`TESCO STORES,-${30+m}.80`);}
+ L.push(`${day(2,9)},PAYPAL *APPSTORE,-4.99`,`${day(1,9)},PAYPAL *APPSTORE,-9.99`,`${day(5,20)},ADOBE SOFTWARE ANNUAL,-239.88`,`${day(1,28)},ACME LTD SALARY,2800.00`);
+ show(run(L.join('\n')));});
+</script>
+</body>
+</html>
