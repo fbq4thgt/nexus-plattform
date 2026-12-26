@@ -40,6 +40,7 @@ const NX_LANG = localStorage.getItem('nexus.lang') || ((navigator.language || 'd
     [/^Eingerichtet: (.+)$/, (m, a) => 'Set up: ' + t(a)],
     [/^(\d+) Einträge hinzugefügt$/, (m, n) => `${n} entries added`],
     [/^((?:RE|AN)-\d{4}-\d+) angelegt$/, (m, n) => `${n} created`],
+    [/^(\d+) wiederkehrende Rechnungen erstellt$/, (m, n) => `${n} recurring invoices created`],
     [/^(\d+) Einträge importiert$/, (m, n) => `${n} entries imported`],
     [/^Aktiviert: (.+)$/, (m, a) => 'Activated: ' + a],
   ];
@@ -49,7 +50,7 @@ const NX_LANG = localStorage.getItem('nexus.lang') || ((navigator.language || 'd
   function run(root) {
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n; const todo = [];
     while ((n = w.nextNode())) { const v = n.nodeValue; if (!v.trim() || seen.get(n) === v || n.parentElement?.closest('script,style,textarea')) continue; todo.push(n); }
-    for (const n of todo) { const v = n.nodeValue, r = t(v); if (r !== v) n.nodeValue = r; seen.set(n, n.nodeValue); }
+    for (const n of todo) { const v = n.nodeValue, r = t(v); if (r !== v) { const o = n.parentElement; if (o && o.tagName === 'OPTION' && !o.hasAttribute('value')) o.setAttribute('value', o.text); n.nodeValue = r; } seen.set(n, n.nodeValue); } // Option ohne value: deutscher Wert bleibt, nur der Text wird übersetzt
     (root.querySelectorAll ? root : document).querySelectorAll('[placeholder],[title],[aria-label]').forEach(e => ['placeholder', 'title', 'aria-label'].forEach(a => { const v = e.getAttribute(a); if (v) { const r = t(v); if (r !== v) e.setAttribute(a, r); } }));
   }
   const go = () => { if (document.body) run(document.body); const nt = t(document.title); if (nt !== document.title) document.title = nt; };

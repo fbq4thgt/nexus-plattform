@@ -414,7 +414,7 @@ V.invoices = () => {
   if (!PLANS[S.plan].business) return businessGate();
   return `<div class="toolbar"><button class="btn primary" data-newinv="Angebot">+ Angebot</button><button class="btn primary" data-newinv="Rechnung">+ Rechnung</button></div>
   <div class="panel" style="padding:0;overflow:auto"><table><thead><tr><th>Nr.</th><th>Typ</th><th>Kunde</th><th>Datum</th><th>Brutto</th><th>Marge</th><th>Status</th><th></th></tr></thead><tbody>
-  ${S.data.invoices.slice().reverse().map(i => { const t = invTotal(i); const m = t.net ? (t.net - t.cost) / t.net * 100 : 0; const over = i.type === 'Rechnung' && i.status === 'offen' && daysUntil(i.due) < 0; return `<tr><td>${esc(i.no)}</td><td>${i.type}</td><td>${esc(i.customer)}</td><td>${fmtD(i.date)}</td><td>${eur(t.gross)}</td><td><span class="pill ${m < S.settings.minMargin ? 'p-red' : 'p-green'}">${m.toFixed(0)} %</span></td><td><span class="pill ${i.status === 'bezahlt' || i.status === 'angenommen' ? 'p-green' : over ? 'p-red' : 'p-amber'}">${over ? 'überfällig' : esc(i.status)}</span></td><td style="white-space:nowrap"><button class="btn sm" data-inv="${i.id}">Öffnen</button> <button class="btn sm" data-dup="${i.id}" title="Kopie mit neuer Nummer und heutigem Datum">Duplizieren</button>${over ? ` <a class="btn sm" href="${esc(dunMail(i))}" data-dun="${i.id}">Zahlungserinnerung</a>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="8" class="muted">Noch keine Angebote oder Rechnungen.</td></tr>'}</tbody></table></div>`;
+  ${S.data.invoices.slice().reverse().map(i => { const t = invTotal(i); const m = t.net ? (t.net - t.cost) / t.net * 100 : 0; const over = i.type === 'Rechnung' && i.status === 'offen' && daysUntil(i.due) < 0; return `<tr><td>${esc(i.no)}${num(i.repeat) ? ' <span class="pill p-green" title="Wiederkehrende Rechnung">↻</span>' : ''}</td><td>${i.type}</td><td>${esc(i.customer)}</td><td>${fmtD(i.date)}</td><td>${eur(t.gross)}</td><td><span class="pill ${m < S.settings.minMargin ? 'p-red' : 'p-green'}">${m.toFixed(0)} %</span></td><td><span class="pill ${i.status === 'bezahlt' || i.status === 'angenommen' ? 'p-green' : over ? 'p-red' : 'p-amber'}">${over ? 'überfällig' : esc(i.status)}</span></td><td style="white-space:nowrap"><button class="btn sm" data-inv="${i.id}">Öffnen</button> <button class="btn sm" data-dup="${i.id}" title="Kopie mit neuer Nummer und heutigem Datum">Duplizieren</button>${over ? ` <a class="btn sm" href="${esc(dunMail(i))}" data-dun="${i.id}">Zahlungserinnerung</a>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="8" class="muted">Noch keine Angebote oder Rechnungen.</td></tr>'}</tbody></table></div>`;
 };
 // Zahlungserinnerung als mailto: Empfänger aus CRM, Stufe aus Anzahl bisheriger Erinnerungen.
 function dunMail(i) {
@@ -429,6 +429,19 @@ function dupInvoice(id) {
   const c = { ...JSON.parse(JSON.stringify(o)), id: uid(), no: nextNo(o.type), date: today(), due: addDays(today(), Math.max(0, -daysUntil(o.date) + daysUntil(o.due)) || 14), status: 'offen' };
   delete c.dunned; delete c.log; S.data.invoices.push(c); save(); return c;
 }
+// Wiederkehrende Rechnungen: Kopie je fälligem Intervall, gerechnet ab Originaldatum (kein Datumsdrift), höchstens 24 je Lauf.
+function runRecurring() {
+  let made = 0;
+  for (const o of S.data.invoices.slice()) {
+    if (o.type !== 'Rechnung' || !num(o.repeat) || o.status === 'storniert') continue;
+    for (let k = 0; k < 24; k++) {
+      const d = addMonths(o.date, ((o.runs || 0) + 1) * num(o.repeat)); if (d > today()) break;
+      const c = { ...JSON.parse(JSON.stringify(o)), id: uid(), no: nextNo('Rechnung'), date: d, due: addDays(d, Math.max(0, daysUntil(o.due) - daysUntil(o.date)) || 14), status: 'offen', from: o.no };
+      delete c.repeat; delete c.runs; delete c.dunned; delete c.log; S.data.invoices.push(c); o.runs = (o.runs || 0) + 1; made++;
+    }
+  }
+  if (made) save(); return made;
+}
 function nextNo(type) { const y = today().slice(0, 4); const p = type === 'Angebot' ? 'AN' : 'RE'; const n = S.data.invoices.filter(i => i.type === type && i.no.startsWith(p + '-' + y)).length + 1; return `${p}-${y}-${String(n).padStart(3, '0')}`; }
 function invEditor(id, type) {
   let i = id ? S.data.invoices.find(x => x.id === id) : { id: uid(), type, no: nextNo(type), customer: '', date: today(), due: addDays(today(), 14), vat: 19, items: [{ desc: '', qty: 1, price: 0, cost: 0 }], status: type === 'Angebot' ? 'offen' : 'offen', note: '' };
@@ -438,16 +451,16 @@ function invEditor(id, type) {
     ${i.type === 'Angebot' ? `<button class="btn" id="iconv">${has('invoice_auto') ? 'In Rechnung umwandeln' : '🔒 In Rechnung umwandeln (Invoice Automation)'}</button>` : ''}
     <select id="istatus" style="width:auto">${(i.type === 'Angebot' ? ['offen', 'angenommen', 'abgelehnt'] : ['offen', 'bezahlt', 'storniert']).map(s => `<option ${s === i.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
     <button class="btn danger" id="idel">Löschen</button></div>
-    <div class="panel noprint"><div class="fgrid"><label>Kunde<input id="icust" list="dlc" value="${esc(i.customer)}"><datalist id="dlc">${S.data.customers.map(c => `<option value="${esc(c.name)}">`).join('')}</datalist></label><label>Nummer<input id="ino" value="${esc(i.no)}"></label><label>Datum<input type="date" id="idate" value="${i.date}"></label><label>${i.type === 'Angebot' ? 'Gültig bis' : 'Zahlbar bis'}<input type="date" id="idue" value="${i.due}"></label><label>USt %<input type="number" id="ivat" value="${i.vat}"></label><label>Leistung hinzufügen<select id="isvc"><option value="">– aus Leistungen –</option>${S.data.services.map(s => `<option value="${s.id}">${esc(s.name)} (${eur(s.price)}/${esc(s.unit)})</option>`).join('')}</select></label></div>
+    <div class="panel noprint"><div class="fgrid"><label>Kunde<input id="icust" list="dlc" value="${esc(i.customer)}"><datalist id="dlc">${S.data.customers.map(c => `<option value="${esc(c.name)}">`).join('')}</datalist></label><label>Nummer<input id="ino" value="${esc(i.no)}"></label><label>Datum<input type="date" id="idate" value="${i.date}"></label><label>${i.type === 'Angebot' ? 'Gültig bis' : 'Zahlbar bis'}<input type="date" id="idue" value="${i.due}"></label><label>USt %<input type="number" id="ivat" value="${i.vat}"></label>${i.type === 'Rechnung' ? `<label>Wiederholen<select id="irep">${[[0, 'nie'], [1, 'monatlich'], [3, 'vierteljährlich'], [12, 'jährlich']].map(([v, l]) => `<option value="${v}" ${num(i.repeat) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}<label>Leistung hinzufügen<select id="isvc"><option value="">– aus Leistungen –</option>${S.data.services.map(s => `<option value="${s.id}">${esc(s.name)} (${eur(s.price)}/${esc(s.unit)})</option>`).join('')}</select></label></div>
     <table style="margin-top:12px"><thead><tr><th>Beschreibung</th><th>Menge</th><th>Preis €</th><th>Kosten €</th><th>Summe</th><th></th></tr></thead><tbody>${i.items.map((x, n) => `<tr><td><input data-it="${n}" data-f="desc" value="${esc(x.desc)}"></td><td><input data-it="${n}" data-f="qty" type="number" step="any" value="${x.qty}" style="width:80px"></td><td><input data-it="${n}" data-f="price" type="number" step="any" value="${x.price}" style="width:100px"></td><td><input data-it="${n}" data-f="cost" type="number" step="any" value="${x.cost}" style="width:100px"></td><td>${eur(num(x.qty) * num(x.price))}</td><td><button class="btn sm danger" data-rm="${n}">×</button></td></tr>`).join('')}</tbody></table>
     <button class="btn sm" id="iadd">+ Position</button><p class="muted small">Kosten erscheinen nicht auf dem Beleg, sie dienen nur der Gewinnanalyse. Marge: <b>${t.net ? f1((t.net - t.cost) / t.net * 100) : 0} %</b> (${eur(t.net - t.cost)})</p></div>
     <div class="inv-print"><div style="display:flex;justify-content:space-between"><div><b style="font-size:1.3rem">${esc(S.brand.name)}</b><br>${esc(S.user.name)}<br>${esc(S.user.email)}</div><div style="text-align:right"><b>${i.type} ${esc(i.no)}</b><br>Datum ${fmtD(i.date)}<br>${i.type === 'Angebot' ? 'gültig bis' : 'zahlbar bis'} ${fmtD(i.due)}</div></div>
     <p style="margin-top:24px"><b>${esc(i.customer)}</b><br>${esc(cust.company || '')}<br>${esc(cust.city || '')}</p>
     <table><thead><tr><th>Beschreibung</th><th>Menge</th><th>Einzelpreis</th><th>Summe</th></tr></thead><tbody>${i.items.filter(x => x.desc || num(x.price)).map(x => `<tr><td>${esc(x.desc)}</td><td>${x.qty}</td><td>${eur(x.price)}</td><td>${eur(num(x.qty) * num(x.price))}</td></tr>`).join('')}</tbody></table>
     <p style="text-align:right">Netto ${eur(t.net)}<br>USt ${i.vat} % ${eur(t.vat)}<br><b>Gesamt ${eur(t.gross)}</b></p>${S.settings.footer ? `<p style="color:#888;font-size:.75rem;margin-top:30px">Erstellt mit ${esc(S.brand.name)}</p>` : ''}</div>`;
-    const sync = () => { i.customer = $('#icust').value; i.no = $('#ino').value; i.date = $('#idate').value; i.due = $('#idue').value; i.vat = num($('#ivat').value); i.status = $('#istatus').value; };
+    const sync = () => { i.customer = $('#icust').value; i.no = $('#ino').value; i.date = $('#idate').value; i.due = $('#idue').value; i.vat = num($('#ivat').value); i.status = $('#istatus').value; if ($('#irep')) i.repeat = num($('#irep').value); };
     document.querySelectorAll('[data-it]').forEach(el => el.onchange = () => { sync(); i.items[el.dataset.it][el.dataset.f] = el.dataset.f === 'desc' ? el.value : num(el.value); draw(); });
-    ['icust', 'ino', 'idate', 'idue', 'ivat', 'istatus'].forEach(k => $('#' + k).onchange = () => { sync(); draw(); });
+    ['icust', 'ino', 'idate', 'idue', 'ivat', 'istatus', 'irep'].forEach(k => { if ($('#' + k)) $('#' + k).onchange = () => { sync(); draw(); }; });
     $('#iadd').onclick = () => { sync(); i.items.push({ desc: '', qty: 1, price: 0, cost: 0 }); draw(); };
     document.querySelectorAll('[data-rm]').forEach(el => el.onclick = () => { sync(); i.items.splice(+el.dataset.rm, 1); draw(); });
     $('#isvc').onchange = e => { const s = S.data.services.find(x => x.id === e.target.value); if (s) { sync(); i.items.push({ desc: s.name + ' (' + s.unit + ')', qty: 1, price: num(s.price), cost: num(s.cost) }); draw(); } };
@@ -792,6 +805,14 @@ document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.ke
 $('#search').addEventListener('input', () => { const r = route(); if (modDef(r)) { $('#view').innerHTML = listView(r); bind(); } });
 window.addEventListener('hashchange', () => { document.body.classList.remove('menu-open'); render(); });
 $('#burger').addEventListener('click', () => document.body.classList.toggle('menu-open'));
-runRules(); render(); notifyDue();
+// Reparatur: ältere englische Oberfläche speicherte übersetzte Auswahlwerte („open“ statt „offen“).
+function fixEnValues() {
+  const D = window.NX_EN || {}, back = (v, opts) => opts.includes(v) ? v : opts.find(o => D[o] === v);
+  let n = 0; const fix = (r, k, opts) => { const b = back(r[k], opts); if (r[k] && b && b !== r[k]) { r[k] = b; n++; } };
+  for (const k of Object.keys(S.data)) { const d = modDef(k); if (!d || !Array.isArray(S.data[k])) continue; for (const [f, [, t]] of Object.entries(d.f)) if (t && t.type === 'select') S.data[k].forEach(r => fix(r, f, t.options)); }
+  S.data.invoices.forEach(i => fix(i, 'status', ['offen', 'angenommen', 'abgelehnt', 'bezahlt', 'storniert']));
+  if (n) save(); return n;
+}
+fixEnValues(); const recMade = runRecurring(); runRules(); render(); notifyDue(); if (recMade) toast(recMade + ' wiederkehrende Rechnungen erstellt');
 if (navigator.storage?.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => { });
-window.NEXUS = { S: () => S, csvMap, csvImportRows, csvExport, dupInvoice, mergeBackup, dunMail, monthTotals, moveOrder, searchAll, palette, applyProfile, PROFILES, budgetStatus, findRecurring, payee, deadlines, toIcs, parseCSV, deNum, anyDate, detectCols, catGuess, importTx, flightComp, skillPlan, oppScore, tenderFit, supplyPlan, revenuePlan, runRules, extractContract, classify, contractDates, invTotal, packList, loadDemo, clearDemo, margin };
+window.NEXUS = { S: () => S, csvMap, csvImportRows, csvExport, dupInvoice, runRecurring, fixEnValues, mergeBackup, dunMail, monthTotals, moveOrder, searchAll, palette, applyProfile, PROFILES, budgetStatus, findRecurring, payee, deadlines, toIcs, parseCSV, deNum, anyDate, detectCols, catGuess, importTx, flightComp, skillPlan, oppScore, tenderFit, supplyPlan, revenuePlan, runRules, extractContract, classify, contractDates, invTotal, packList, loadDemo, clearDemo, margin };
