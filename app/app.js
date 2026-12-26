@@ -640,7 +640,7 @@ function anyDate(v) { v = String(v || '').trim(); let m = v.match(/^(\d{1,2})\.(
 function detectCols(head) {
   const f = (...res) => { for (const re of res) { const i = head.findIndex(h => re.test(h)); if (i >= 0) return i; } return -1; };
   // Empfänger zuerst; eine getrennte Auftraggeber-Spalte (DKB) gilt nur für Eingänge. Betrag exakt vor „Ursprungsbetrag“ (Sparkasse).
-  const party = f(/beg(ü|ue|u)nstigt/i, /empf(ä|ae|a)nger/i, /partner name|payee|name/i, /zahlungspflichtig|auftraggeber/i), payer = f(/zahlungspflichtig|auftraggeber/i);
+  const party = f(/beg(ü|ue|u)nstigt/i, /empf(ä|ae|a)nger/i, /zahlungsbeteiligt|partner name|payee/i, /\bname\b/i, /zahlungspflichtig|auftraggeber/i), payer = f(/zahlungspflichtig|auftraggeber/i);
   return { date: f(/buchungstag|buchungsdatum|^buchung$|booking date/i, /^(datum|date)\b/i, /datum|date/i, /valuta|wertstellung/i), desc: f(/verwendung|zweck/i, /payment reference/i, /beschreib|description/i, /buchungstext/i), party, payer: payer === party ? -1 : payer, amount: f(/^\s*(betrag|amount)\b/i, /betrag|amount/i, /umsatz|summe/i) };
 }
 // Kopfzeile = die Zeile (unter den ersten 40) mit den meisten erkannten Spalten; Vorspann-Zeilen (ING, DKB, comdirect) fallen so heraus.
