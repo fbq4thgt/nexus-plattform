@@ -235,27 +235,29 @@ function runRules(ids) {
 }
 
 /* ---------- Texterkennung (Regeln; KI optional) ---------- */
-const DE_DATE = /(\d{1,2})\.(\d{1,2})\.(\d{2,4})/g;
 const { toIso } = NXBank;
+// Betrag mit Währung davor oder dahinter, deutsch (1.234,56) oder englisch (1,234.56) geschrieben
+function moneyIn(t) { const m = t.match(/(?:€|\beur\b|\$|£)\s?(\d(?:[\d.,]*\d)?)|(\d(?:[\d.,]*\d)?)\s?(?:€|eur\b)/i); return m ? deNum(m[1] || m[2]) || 0 : 0; }
+// shortcut: 01/02/2027 wird als Tag/Monat gelesen (EU/UK); US-Schreibweise wäre falsch, bei Bedarf Sprache/Region berücksichtigen
+function datesIn(t) { return [...t.matchAll(/(\d{4})-(\d{2})-(\d{2})|(\d{1,2})[./](\d{1,2})[./](\d{2,4})/g)].map(m => m[1] ? `${m[1]}-${m[2]}-${m[3]}` : toIso(m[4], m[5], m[6])); }
 function extractContract(text) {
   const t = text.replace(/\s+/g, ' '); const out = {};
-  const am = t.match(/(\d{1,5}(?:[.,]\d{2})?)\s?(?:€|EUR)/i); if (am) out.cost = num(am[1].replace('.', '').replace(',', '.')) || num(am[1]);
-  if (/jährlich|pro jahr|jahresbeitrag/i.test(t)) out.interval = 'jährlich'; else if (/monatlich|pro monat|mtl\./i.test(t)) out.interval = 'monatlich';
-  const term = t.match(/(?:mindest)?laufzeit[^.\d]{0,30}(\d{1,2})\s*monat/i); if (term) out.term = +term[1];
-  const ren = t.match(/verlängert sich[^.\d]{0,40}(\d{1,2})\s*monat/i); if (ren) out.renew = +ren[1];
-  const n = t.match(/kündigungsfrist[^.\d]{0,30}(\d{1,2})\s*(tag|woche|monat)/i);
-  if (n) out.notice = +n[1] * ({ tag: 1, woche: 7, monat: 30 }[n[2].toLowerCase()]);
-  const st = t.match(/(?:beginn|ab dem|startet am|vertragsbeginn)[^\d]{0,20}(\d{1,2})\.(\d{1,2})\.(\d{2,4})/i); if (st) out.start = toIso(st[1], st[2], st[3]);
-  else { const all = [...t.matchAll(DE_DATE)]; if (all[0]) out.start = toIso(all[0][1], all[0][2], all[0][3]); }
-  const prov = t.match(/(?:[Aa]nbieter|[Zz]wischen|[Vv]on der|[Vv]on)\s+([A-ZÄÖÜ][\w&.\- ]{2,30}?)(?:\s+(?:GmbH|AG|SE|KG|UG))?\b/); if (prov) out.provider = prov[1].trim();
+  const cost = moneyIn(t); if (cost) out.cost = cost;
+  if (/jährlich|pro jahr|jahresbeitrag|annual|yearly|per year|a year|\/ ?year/i.test(t)) out.interval = 'jährlich'; else if (/monatlich|pro monat|mtl\.|monthly|per month|a month|\/ ?mo/i.test(t)) out.interval = 'monatlich';
+  const term = t.match(/(?:(?:mindest)?laufzeit|minimum term|contract term|initial term)[^.\d]{0,30}(\d{1,2})\s*(?:monat|month)/i); if (term) out.term = +term[1];
+  const ren = t.match(/(?:verlängert sich|renews?|extends?)[^.\d]{0,40}(\d{1,2})\s*(?:monat|month)/i); if (ren) out.renew = +ren[1];
+  const n = t.match(/(?:kündigungsfrist|notice period|notice)[^.\d]{0,30}(\d{1,2})\s*(tag|woche|monat|day|week|month)/i) || t.match(/()(\d{1,2})\s*(day|week|month)s?'?\s+(?:written\s+)?notice/i);
+  if (n) { const [k, u] = n[1] ? [n[1], n[2]] : [n[2], n[3]]; out.notice = +k * ({ tag: 1, day: 1, woche: 7, week: 7, monat: 30, month: 30 }[u.toLowerCase()]); }
+  const st = t.match(/(?:beginn|ab dem|startet am|vertragsbeginn|start date|starting|starts on|commencing|effective)([^\d]{0,20}.{0,12})/i);
+  const sd = (st && datesIn(st[1])[0]) || datesIn(t)[0]; if (sd) out.start = sd;
+  // Firmenname: Folge großgeschriebener Wörter nach dem Stichwort, Rechtsform am Ende weg
+  const prov = t.match(/(?:[Aa]nbieter|[Zz]wischen|[Vv]on der|[Vv]on|[Pp]rovider:?|[Ff]rom|[Bb]etween)\s+([A-ZÄÖÜ][\w&\-]*(?:\s+[A-ZÄÖÜ][\w&\-]*){0,3})/);
+  if (prov) out.provider = prov[1].replace(/(\s+(GmbH|AG|SE|KG|UG|Ltd|Inc|LLC|plc|Co))+$/, '').trim();
   return out;
 }
 function classify(text) {
   const t = text.toLowerCase();
-  // Betrag mit Währung davor oder dahinter, deutsch (1.234,56) oder englisch (1,234.56) geschrieben
-  const am = text.match(/(?:€|\beur\b|\$|£)\s?(\d(?:[\d.,]*\d)?)|(\d(?:[\d.,]*\d)?)\s?(?:€|eur\b)/i);
-  // shortcut: 01/02/2027 wird als Tag/Monat gelesen (EU/UK); US-Schreibweise wäre falsch, bei Bedarf Sprache/Region berücksichtigen
-  const dates = [...text.matchAll(/(\d{4})-(\d{2})-(\d{2})|(\d{1,2})[./](\d{1,2})[./](\d{2,4})/g)].map(m => m[1] ? `${m[1]}-${m[2]}-${m[3]}` : toIso(m[4], m[5], m[6]));
+  const dates = datesIn(text);
   const email = (text.match(/[\w.+-]+@[\w-]+\.[\w.]+/) || [])[0] || '';
   const name = (text.match(/(?:grüße|gruß|mfg|regards|sincerely|cheers)[,\s]+([A-ZÄÖÜ][\wäöüß]+(?:\s[A-ZÄÖÜ][\wäöüß]+)?)/i) || [])[1] || '';
   let type = 'Sonstiges';
@@ -263,7 +265,7 @@ function classify(text) {
   if (/anfrage|angebot|kostenvoranschlag|könnten sie|bitte um ein angebot|preis für|quote|quotation|estimate|could you|how much/.test(t)) type = 'Anfrage';
   if (/termin|treffen|besichtigung|uhr\b|meeting|appointment|schedule/.test(t) && type === 'Sonstiges') type = 'Termin';
   if (/vertrag|kündigungsfrist|laufzeit|contract|notice period/.test(t)) type = 'Vertrag';
-  return { type, amount: am ? deNum(am[1] || am[2]) || 0 : 0, dates, email, name };
+  return { type, amount: moneyIn(text), dates, email, name };
 }
 async function askLLM(prompt) {
   if (!S.settings.apiKey) throw new Error('Kein API-Schlüssel hinterlegt (Einstellungen).');
