@@ -252,16 +252,18 @@ function extractContract(text) {
 }
 function classify(text) {
   const t = text.toLowerCase();
-  const amount = (text.match(/(\d{1,6}(?:[.,]\d{2})?)\s?(?:€|eur)/i) || [])[1];
-  const dates = [...text.matchAll(DE_DATE)].map(m => toIso(m[1], m[2], m[3]));
+  // Betrag mit Währung davor oder dahinter, deutsch (1.234,56) oder englisch (1,234.56) geschrieben
+  const am = text.match(/(?:€|\beur\b|\$|£)\s?(\d(?:[\d.,]*\d)?)|(\d(?:[\d.,]*\d)?)\s?(?:€|eur\b)/i);
+  // shortcut: 01/02/2027 wird als Tag/Monat gelesen (EU/UK); US-Schreibweise wäre falsch, bei Bedarf Sprache/Region berücksichtigen
+  const dates = [...text.matchAll(/(\d{4})-(\d{2})-(\d{2})|(\d{1,2})[./](\d{1,2})[./](\d{2,4})/g)].map(m => m[1] ? `${m[1]}-${m[2]}-${m[3]}` : toIso(m[4], m[5], m[6]));
   const email = (text.match(/[\w.+-]+@[\w-]+\.[\w.]+/) || [])[0] || '';
-  const name = (text.match(/(?:grüße|gruß|mfg|viele grüße)[,\s]+([A-ZÄÖÜ][\wäöüß]+(?:\s[A-ZÄÖÜ][\wäöüß]+)?)/i) || [])[1] || '';
+  const name = (text.match(/(?:grüße|gruß|mfg|regards|sincerely|cheers)[,\s]+([A-ZÄÖÜ][\wäöüß]+(?:\s[A-ZÄÖÜ][\wäöüß]+)?)/i) || [])[1] || '';
   let type = 'Sonstiges';
-  if (/rechnung|invoice|zahlbar|fällig bis|betrag/.test(t)) type = 'Rechnung';
-  if (/anfrage|angebot|kostenvoranschlag|könnten sie|bitte um ein angebot|preis für/.test(t)) type = 'Anfrage';
-  if (/termin|treffen|besichtigung|uhr\b|meeting/.test(t) && type === 'Sonstiges') type = 'Termin';
-  if (/vertrag|kündigungsfrist|laufzeit/.test(t)) type = 'Vertrag';
-  return { type, amount: amount ? num(amount.replace('.', '').replace(',', '.')) || num(amount) : 0, dates, email, name };
+  if (/rechnung|invoice|zahlbar|fällig bis|betrag|amount due|payment due/.test(t)) type = 'Rechnung';
+  if (/anfrage|angebot|kostenvoranschlag|könnten sie|bitte um ein angebot|preis für|quote|quotation|estimate|could you|how much/.test(t)) type = 'Anfrage';
+  if (/termin|treffen|besichtigung|uhr\b|meeting|appointment|schedule/.test(t) && type === 'Sonstiges') type = 'Termin';
+  if (/vertrag|kündigungsfrist|laufzeit|contract|notice period/.test(t)) type = 'Vertrag';
+  return { type, amount: am ? deNum(am[1] || am[2]) || 0 : 0, dates, email, name };
 }
 async function askLLM(prompt) {
   if (!S.settings.apiKey) throw new Error('Kein API-Schlüssel hinterlegt (Einstellungen).');
