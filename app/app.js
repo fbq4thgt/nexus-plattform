@@ -306,7 +306,7 @@ function listView(mod) {
   const cols = def.cols || (r => Object.keys(def.f).slice(0, 5).map(k => esc(r[k])));
   const head = def.h || Object.values(def.f).slice(0, 5).map(x => x[0]);
   let extra = '';
-  if (mod === 'contracts') { const y = S.data.contracts.reduce((a, r) => a + yearCost(r), 0); extra = `<div class="cards"><div class="card"><div class="k">Fixkosten pro Jahr</div><div class="v">${eur(y)}</div><div class="s">${eur(y / 12)} pro Monat</div></div><div class="card"><div class="k">Fristen in 60 Tagen</div><div class="v">${S.data.contracts.filter(r => { const d = daysUntil(contractDates(r).deadline); return d !== null && d <= 60; }).length}</div></div></div><div class="toolbar"><button class="btn" id="fromText">Vertrag aus Text erkennen</button></div>${(() => { const rec = findRecurring(); return rec.length ? `<div class="panel"><h3>Wiederkehrende Zahlungen erkannt</h3><p class="muted small">Aus deinen Umsätzen: gleiche Empfänger, ähnlicher Betrag, regelmäßiger Abstand. Noch nicht als Vertrag eingetragen.</p><table><thead><tr><th>Empfänger</th><th>Betrag</th><th>Zahlweise</th><th>pro Jahr</th><th>Zahlungen</th><th></th></tr></thead><tbody>${rec.map((r, i) => `<tr><td data-l="Empfänger">${esc(r.name)}</td><td data-l="Betrag">${eur(r.cost)}</td><td data-l="Zahlweise">${r.interval}</td><td data-l="pro Jahr">${eur(yearCost(r))}</td><td data-l="Zahlungen">${r.n}× · zuletzt ${fmtD(r.last)}</td><td><button class="btn sm primary" data-recadd="${i}">Als Vertrag anlegen</button></td></tr>`).join('')}</tbody></table></div>` : ''; })()}`; }
+  if (mod === 'contracts') { const y = S.data.contracts.reduce((a, r) => a + yearCost(r), 0); extra = `<div class="cards"><div class="card"><div class="k">Fixkosten pro Jahr</div><div class="v">${eur(y)}</div><div class="s">${eur(y / 12)} pro Monat</div></div><div class="card"><div class="k">Fristen in 60 Tagen</div><div class="v">${S.data.contracts.filter(r => { const d = daysUntil(contractDates(r).deadline); return d !== null && d <= 60; }).length}</div></div></div><div class="toolbar"><button class="btn" id="fromText">Vertrag aus Text erkennen</button></div>${(() => { const rec = findRecurring(); return rec.length ? `<div class="panel"><h3>Wiederkehrende Zahlungen erkannt</h3><p class="muted small">Aus deinen Umsätzen: gleiche Empfänger, ähnlicher Betrag, regelmäßiger Abstand. Noch nicht als Vertrag eingetragen.</p><table><thead><tr><th>Empfänger</th><th>Betrag</th><th>Zahlweise</th><th>pro Jahr</th><th>Zahlungen</th><th></th></tr></thead><tbody>${rec.map((r, i) => `<tr><td data-l="Empfänger">${esc(r.name)}</td><td data-l="Betrag">${eur(r.cost)}${r.hike ? `<br><span class="pill ${r.hike.to > r.hike.from ? 'p-red' : 'p-green'}">${r.hike.to > r.hike.from ? 'Preis erhöht' : 'Preis gesenkt'}: ${eur(r.hike.from)} → ${eur(r.hike.to)}</span>` : ''}</td><td data-l="Zahlweise">${r.interval}</td><td data-l="pro Jahr">${eur(yearCost(r))}</td><td data-l="Zahlungen">${r.n}× · zuletzt ${fmtD(r.last)}</td><td><button class="btn sm primary" data-recadd="${i}">Als Vertrag anlegen</button></td></tr>`).join('')}</tbody></table></div>` : ''; })()}${(() => { const h = txHints(); return h.agg.length || h.yearly.length ? `<div class="panel"><h3>Genauer prüfen</h3>${h.agg.length ? `<p class="muted small">Sammel-Empfänger: Hinter PayPal, Apple, Google Play und Co. können mehrere Abos stecken. Schau im jeweiligen Konto nach, was dort läuft.</p><ul>${h.agg.map(a => `<li><b>${esc(a.name)}</b>: ${a.n} Abbuchungen, zusammen ${eur(a.sum)}</li>`).join('')}</ul>` : ''}${h.yearly.length ? `<p class="muted small">Einzelne größere Zahlung – verlängert sich das jährlich? Für Jahresabos reicht ein Jahr Kontoauszug oft nicht.</p><ul>${h.yearly.map(y => `<li><b>${esc(y.name)}</b>: ${eur(y.cost)} am ${fmtD(y.date)} · mögliche Verlängerung um ${fmtD(y.renew)}</li>`).join('')}</ul>` : ''}</div>` : ''; })()}`; }
   if (mod === 'tx') { const mo = today().slice(0, 7); const m = S.data.tx.filter(r => (r.date || '').startsWith(mo)); const out = m.filter(r => r.kind !== 'Einnahme').reduce((a, r) => a + num(r.amount), 0), inc = m.filter(r => r.kind === 'Einnahme').reduce((a, r) => a + num(r.amount), 0); extra = `<div class="toolbar"><button class="btn" id="csvImp">Kontoauszug importieren (CSV)</button></div><div class="cards"><div class="card"><div class="k">Einnahmen ${mo}</div><div class="v">${eur(inc)}</div></div><div class="card"><div class="k">Ausgaben ${mo}</div><div class="v">${eur(out)}</div></div><div class="card"><div class="k">Saldo</div><div class="v">${eur(inc - out)}</div></div></div>${budgetPanel()}${cashChart()}`; }
   if (mod === 'trips' && has('travel')) extra = `<div class="note" style="margin-bottom:12px">Travel Assistant aktiv: In jeder Reise erzeugt „Packliste“ eine Liste passend zu Dauer und Reiseart.</div>`;
   if (mod === 'partners') extra = `<div class="note" style="margin-bottom:12px">Die Provision wird auf den <b>Nettobetrag</b> gerechnet, also ohne Umsatzsteuer. Verkäufe trägst du mit Beleg unter „Partner-Verkäufe“ ein. Erfundene Verkäufe zählen nicht.</div>`;
@@ -666,19 +666,35 @@ function csvDialog() {
 }
 /* ---------- Abo-Erkennung aus Umsätzen ---------- */
 function payee(desc) { return String(desc || '').split(' – ')[0].toLowerCase().replace(/\b(gmbh|ag|se|kg|ltd|inc|co|mbh|sarl|b\.v\.)\b|[^a-zäöüß0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); }
+// Sammel-Empfänger: dahinter stecken oft mehrere Abos mit wechselnden Beträgen.
+const AGG = /paypal|apple\.com|itunes|app store|google( play|\*| payment)|klarna|amazon (digital|marketplace)|amzn mktp/i;
+function txGroups() { const g = {}; S.data.tx.filter(r => r.kind !== 'Einnahme' && r.date && !['Lebensmittel', 'Mobilität', 'Freizeit'].includes(r.cat)).forEach(r => { const k = payee(r.desc); if (k) (g[k] ||= []).push(r); }); return g; }
+// Was das Muster nicht sicher erkennt, aber geprüft werden sollte: Sammel-Empfänger und einzelne größere Zahlungen, die jährlich wiederkommen könnten.
+function txHints() {
+  const agg = [], yearly = [], from = addMonths(today(), -13);
+  for (const rs of Object.values(txGroups())) {
+    const last = rs.reduce((a, r) => r.date > a.date ? r : a), name = last.desc.split(' – ')[0], sum = rs.reduce((a, r) => a + num(r.amount), 0);
+    if (AGG.test(last.desc)) { if (rs.length >= 2) agg.push({ name, n: rs.length, sum: Math.round(sum * 100) / 100 }); continue; }
+    if (rs.length === 1 && num(last.amount) >= 30 && last.date >= from && (['Versicherung', 'Abos'].includes(last.cat) || /versicherung|software|lizenz|licen[cs]e|adobe|microsoft|domain|hosting|jahres|annual|yearly|mitglied/i.test(last.desc))) yearly.push({ name, cost: num(last.amount), date: last.date, renew: addMonths(last.date, 12) });
+  }
+  return { agg: agg.sort((a, b) => b.sum - a.sum), yearly: yearly.sort((a, b) => a.renew.localeCompare(b.renew)) };
+}
 function findRecurring() {
-  const g = {}; S.data.tx.filter(r => r.kind !== 'Einnahme' && r.date && !['Lebensmittel', 'Mobilität', 'Freizeit'].includes(r.cat)).forEach(r => { const k = payee(r.desc); if (k) (g[k] ||= []).push(r); });
+  const g = txGroups();
   const known = S.data.contracts.map(c => payee(c.provider || c.name)).filter(Boolean);
   const out = [];
   for (const [k, rs] of Object.entries(g)) {
-    if (rs.length < 2) continue; rs.sort((a, b) => a.date.localeCompare(b.date));
+    if (rs.length < 2 || AGG.test(rs[0].desc)) continue; rs.sort((a, b) => a.date.localeCompare(b.date));
     const gaps = rs.slice(1).map((r, i) => (parseD(r.date) - parseD(rs[i].date)) / 864e5), avgGap = gaps.reduce((a, x) => a + x, 0) / gaps.length;
     const amts = rs.map(r => num(r.amount)), avg = amts.reduce((a, x) => a + x, 0) / amts.length;
     const interval = gaps.every(x => x >= 25 && x <= 35) ? 'monatlich' : gaps.every(x => x >= 350 && x <= 380) ? 'jährlich' : '';
-    if (!interval || amts.some(a => Math.abs(a - avg) > avg * .1)) continue;
+    // Betrag je Zahlung gegen die vorige: eine Preisänderung ist erlaubt, wenn mindestens 3 Zahlungen das Muster stützen.
+    const steps = amts.slice(1).map((a, i) => Math.abs(a - amts[i]) > amts[i] * .1 ? i + 1 : -1).filter(i => i > 0);
+    if (!interval || steps.length > 1 || (steps.length && rs.length < 3)) continue;
     if (known.some(c => c.includes(k) || k.includes(c))) continue;
     const name = rs[rs.length - 1].desc.split(' – ')[0];
-    out.push({ key: k, name, cost: Math.round(avg * 100) / 100, interval, n: rs.length, last: rs[rs.length - 1].date, next: interval === 'monatlich' ? addMonths(rs[rs.length - 1].date, 1) : addMonths(rs[rs.length - 1].date, 12), avgGap });
+    const cur = steps.length ? amts.slice(steps[0]) : amts, cost = cur.reduce((a, x) => a + x, 0) / cur.length;
+    out.push({ key: k, name, cost: Math.round(cost * 100) / 100, interval, hike: steps.length ? { from: amts[steps[0] - 1], to: amts[steps[0]], date: rs[steps[0]].date } : null, n: rs.length, last: rs[rs.length - 1].date, next: interval === 'monatlich' ? addMonths(rs[rs.length - 1].date, 1) : addMonths(rs[rs.length - 1].date, 12), avgGap });
   }
   return out.sort((a, b) => yearCost(b) - yearCost(a));
 }
@@ -815,4 +831,4 @@ function fixEnValues() {
 }
 fixEnValues(); const recMade = runRecurring(); runRules(); render(); notifyDue(); if (recMade) toast(recMade + ' wiederkehrende Rechnungen erstellt');
 if (navigator.storage?.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => { });
-window.NEXUS = { S: () => S, csvMap, csvImportRows, csvExport, dupInvoice, runRecurring, fixEnValues, mergeBackup, dunMail, monthTotals, moveOrder, searchAll, palette, applyProfile, PROFILES, budgetStatus, findRecurring, payee, deadlines, toIcs, parseCSV, deNum, anyDate, detectCols, catGuess, importTx, flightComp, skillPlan, oppScore, tenderFit, supplyPlan, revenuePlan, runRules, extractContract, classify, contractDates, invTotal, packList, loadDemo, clearDemo, margin };
+window.NEXUS = { S: () => S, csvMap, csvImportRows, csvExport, dupInvoice, runRecurring, fixEnValues, mergeBackup, dunMail, monthTotals, moveOrder, searchAll, palette, applyProfile, PROFILES, budgetStatus, findRecurring, txHints, payee, deadlines, toIcs, parseCSV, deNum, anyDate, detectCols, catGuess, importTx, flightComp, skillPlan, oppScore, tenderFit, supplyPlan, revenuePlan, runRules, extractContract, classify, contractDates, invTotal, packList, loadDemo, clearDemo, margin };

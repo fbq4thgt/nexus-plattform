@@ -28,6 +28,7 @@ body{background:#0f1115;color:#e7e9ee}
 #view tr:hover td{background:#171c26}
 #view input,#view select,#view textarea,#modal input,#modal select,#modal textarea{background:#0f131a;border-color:#2a3040;color:#e7e9ee}
 #view label,#modal label{color:#9aa1ad}
+#view label.btn,#modal label.btn{color:#e7e9ee}
 .btn{background:#1b2130;color:#e7e9ee;border-color:#2a3040}
 .btn.primary{background:var(--accent,#7c9cff);border-color:var(--accent,#7c9cff);color:#0b0d11}
 .btn.danger{color:#fca5a5}
