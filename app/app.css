@@ -71,3 +71,5 @@ body{background:#0f1115;color:#e7e9ee}
   .shift table thead{display:table-header-group!important}
   .shift table,.shift tbody{display:table!important}.shift tr{display:table-row!important}.shift td{display:table-cell!important}
 }
+
+[hidden]{display:none!important}

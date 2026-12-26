@@ -288,7 +288,7 @@ function listView(mod) {
   const head = def.h || Object.values(def.f).slice(0, 5).map(x => x[0]);
   let extra = '';
   if (mod === 'contracts') { const y = S.data.contracts.reduce((a, r) => a + yearCost(r), 0); extra = `<div class="cards"><div class="card"><div class="k">Fixkosten pro Jahr</div><div class="v">${eur(y)}</div><div class="s">${eur(y / 12)} pro Monat</div></div><div class="card"><div class="k">Fristen in 60 Tagen</div><div class="v">${S.data.contracts.filter(r => { const d = daysUntil(contractDates(r).deadline); return d !== null && d <= 60; }).length}</div></div></div><div class="toolbar"><button class="btn" id="fromText">Vertrag aus Text erkennen</button></div>`; }
-  if (mod === 'tx') { const mo = today().slice(0, 7); const m = S.data.tx.filter(r => (r.date || '').startsWith(mo)); const out = m.filter(r => r.kind !== 'Einnahme').reduce((a, r) => a + num(r.amount), 0), inc = m.filter(r => r.kind === 'Einnahme').reduce((a, r) => a + num(r.amount), 0); extra = `<div class="cards"><div class="card"><div class="k">Einnahmen ${mo}</div><div class="v">${eur(inc)}</div></div><div class="card"><div class="k">Ausgaben ${mo}</div><div class="v">${eur(out)}</div></div><div class="card"><div class="k">Saldo</div><div class="v">${eur(inc - out)}</div></div></div>`; }
+  if (mod === 'tx') { const mo = today().slice(0, 7); const m = S.data.tx.filter(r => (r.date || '').startsWith(mo)); const out = m.filter(r => r.kind !== 'Einnahme').reduce((a, r) => a + num(r.amount), 0), inc = m.filter(r => r.kind === 'Einnahme').reduce((a, r) => a + num(r.amount), 0); extra = `<div class="toolbar"><button class="btn" id="csvImp">Kontoauszug importieren (CSV)</button></div><div class="cards"><div class="card"><div class="k">Einnahmen ${mo}</div><div class="v">${eur(inc)}</div></div><div class="card"><div class="k">Ausgaben ${mo}</div><div class="v">${eur(out)}</div></div><div class="card"><div class="k">Saldo</div><div class="v">${eur(inc - out)}</div></div></div>`; }
   if (mod === 'trips' && has('travel')) extra = `<div class="note" style="margin-bottom:12px">Travel Assistant aktiv: In jeder Reise erzeugt „Packliste“ eine Liste passend zu Dauer und Reiseart.</div>`;
   if (mod === 'partners') extra = `<div class="note" style="margin-bottom:12px">Die Provision wird auf den <b>Nettobetrag</b> gerechnet, also ohne Umsatzsteuer. Verkäufe trägst du mit Beleg unter „Partner-Verkäufe“ ein. Erfundene Verkäufe zählen nicht.</div>`;
   return `${extra}<div class="toolbar"><button class="btn primary" id="add">+ Neu</button><span class="muted small">${rows.length} Einträge</span></div>
@@ -323,7 +323,7 @@ V.dashboard = () => {
   <div class="grid g2" style="gap:16px">
     <div class="panel"><h3>Nächste Fristen</h3>${up.slice(0, 10).map(i => `<div style="display:flex;gap:8px;justify-content:space-between;padding:6px 0;border-bottom:1px solid #232835"><span>${esc(i.t)}<br><span class="muted small">${esc(i.k)} · ${fmtD(i.date)}</span></span>${dueP(i.date)}</div>`).join('') || '<p class="muted">Keine Fristen in den nächsten 60 Tagen.</p>'}</div>
     <div class="panel"><h3>Aufgaben</h3>${open.slice(0, 10).map(t => `<label style="flex-direction:row;gap:8px;padding:6px 0;border-bottom:1px solid #232835;color:#e7e9ee"><input type="checkbox" data-done="${t.id}" style="width:auto"> <span style="flex:1">${esc(t.title)}<br><span class="muted small">${esc(t.source || '')}</span></span>${t.due ? dueP(t.due) : ''}</label>`).join('') || '<p class="muted">Alles erledigt.</p>'}
-    <div class="toolbar" style="margin-top:10px"><button class="btn" id="runAuto">Automationen jetzt ausführen</button></div></div>
+    <div class="toolbar" style="margin-top:10px"><button class="btn" id="runAuto">Automationen jetzt ausführen</button><button class="btn" id="icsAll">Fristen in Kalender (.ics)</button></div></div>
   </div>`;
 };
 V.forecast = () => {
@@ -470,6 +470,7 @@ V.id = () => `<div class="panel"><h3>NEXUS ID</h3><p class="muted small">Ein Kon
   <div class="panel"><h3>Lizenzen & Erweiterungen</h3>${S.ext.map(id => `<div>✓ ${esc(EXT.find(e => e.id === id)?.n)}</div>`).join('') || '<p class="muted">Keine.</p>'}<p class="muted small">Weitere Einnahmequellen sind geplant: Team- und Firmenlizenzen, White-Label-Lizenzen sowie Einrichtung und Datenübernahme. Siehe docs/LIZENZEN.md.</p></div>`;
 V.settings = () => `<div class="panel"><h3>Allgemein</h3><div class="fgrid"><label>Mindestmarge für Warnungen (%)<input id="smm" type="number" value="${S.settings.minMargin}"></label><label>TenderRadar-Stichwörter (Komma)<input id="stkw" value="${esc(S.settings.tenderKw)}" placeholder="z. B. Heizung, Sanitär, Wartung"></label><label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="sfoot" style="width:auto" ${S.settings.footer ? 'checked' : ''}> Belege mit dezentem Hinweis „Erstellt mit ${esc(S.brand.name)}“ (standardmäßig aus)</label></div></div>
   <div class="panel"><h3>KI (optional)</h3><p class="muted small">Eigener Anthropic-API-Schlüssel. Er bleibt nur in diesem Browser und geht direkt an api.anthropic.com. Kosten entstehen auf deinem eigenen API-Konto.</p><div class="fgrid"><label>API-Schlüssel<input id="skey" type="password" value="${esc(S.settings.apiKey)}" autocomplete="off"></label><label>Modell<input id="smod" value="${esc(S.settings.model)}"></label></div></div>
+  <div class="panel"><h3>Erinnerungen</h3><p class="muted small">Beim Öffnen der App einmal am Tag eine Browser-Benachrichtigung zu fälligen Aufgaben. Für Erinnerungen ohne geöffnete App: alle Fristen als Kalenderdatei (.ics) in Google-, Apple- oder Outlook-Kalender importieren, mit Hinweis einen Tag vorher.</p><div class="toolbar"><button class="btn" id="notifyOn">Browser-Erinnerungen aktivieren</button><button class="btn" id="icsAll">Fristen in Kalender (.ics)</button></div></div>
   <div class="toolbar"><button class="btn primary" id="ssave">Speichern</button></div>
   <div class="panel"><h3>Teilen & Empfehlen</h3><p class="muted small">Dein Empfehlungslink: Wer darüber kommt, bekommt einen Rabatt, und du bekommst eine Gutschrift. Das gilt erst, wenn es echte Zahlungen gibt (Phase 5).</p><input readonly value="${esc(location.href.replace(/app\/.*$/, 'index.html') + '?invite=' + S.ref)}"><div class="toolbar" style="margin-top:10px"><button class="btn" id="share">Bericht teilen (HTML-Datei)</button><button class="btn" id="exp">Backup exportieren</button><label class="btn" style="flex-direction:row">Backup importieren<input type="file" id="imp" accept=".json" hidden></label><button class="btn danger" id="wipe">Alle Daten löschen</button></div></div>`;
 
@@ -505,6 +506,66 @@ function loadDemo() {
 function clearDemo() { const keep = { user: S.user, brand: S.brand, settings: S.settings, ref: S.ref }; S = Object.assign(blank(), keep); save(); render(); toast('Beispieldaten gelöscht'); }
 
 /* ---------- Packliste ---------- */
+/* ---------- Kalender-Export (.ics) ---------- */
+function deadlines(days = 400) {
+  const out = [];
+  for (const [k, T] of Object.entries(TRIG)) { if (T.ext && !has(T.ext)) continue; for (const it of T.items()) { const d = daysUntil(it.date); if (it.date && d !== null && d >= -1 && d <= days) out.push({ uid: k + '-' + it.id, date: it.date, t: it.t, k: T.n }); } }
+  for (const t of S.data.tasks) if (!t.done && t.due && daysUntil(t.due) >= -1) out.push({ uid: 'task-' + t.id, date: t.due, t: t.title, k: 'Aufgabe' });
+  const seen = new Set(); return out.filter(x => !seen.has(x.uid) && seen.add(x.uid)).sort((a, b) => a.date.localeCompare(b.date));
+}
+function icsEsc(v) { return String(v).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'); }
+function icsFold(l) { const o = []; while (l.length > 73) { o.push(l.slice(0, 73)); l = ' ' + l.slice(73); } o.push(l); return o.join('\r\n'); }
+function toIcs(items) {
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z', D = s => s.replace(/-/g, '');
+  const ev = items.map(x => ['BEGIN:VEVENT', 'UID:' + x.uid + '@nexus', 'DTSTAMP:' + stamp, 'DTSTART;VALUE=DATE:' + D(x.date), 'DTEND;VALUE=DATE:' + D(addDays(x.date, 1)), 'SUMMARY:' + icsEsc(x.t), 'DESCRIPTION:' + icsEsc(x.k + ' – aus ' + S.brand.name), 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEsc(x.t), 'TRIGGER:-P1D', 'END:VALARM', 'END:VEVENT'].map(icsFold).join('\r\n'));
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//NEXUS//Fristen//DE', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:' + icsEsc(S.brand.name + ' Fristen'), ...ev, 'END:VCALENDAR'].join('\r\n') + '\r\n';
+}
+/* ---------- Bank-CSV-Import ---------- */
+function parseCSV(text) {
+  text = text.replace(/^\uFEFF/, ''); const first = text.split(/\r?\n/).find(l => l.trim()) || '';
+  const sep = [';', '\t', ','].sort((a, b) => first.split(b).length - first.split(a).length)[0];
+  const rows = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < text.length; i++) { const c = text[i];
+    if (q) { if (c === '"' && text[i + 1] === '"') { cur += '"'; i++; } else if (c === '"') q = false; else cur += c; }
+    else if (c === '"') q = true; else if (c === sep) { row.push(cur); cur = ''; } else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cur); cur = ''; if (row.some(x => x.trim())) rows.push(row); row = []; } else cur += c; }
+  row.push(cur); if (row.some(x => x.trim())) rows.push(row);
+  return rows;
+}
+function deNum(v) { v = String(v ?? '').replace(/[€\s]/g, ''); if (/,\d{1,2}$/.test(v)) v = v.replace(/\./g, '').replace(',', '.'); else v = v.replace(/,/g, ''); const n = Number(v); return isFinite(n) ? n : NaN; }
+function anyDate(v) { v = String(v || '').trim(); let m = v.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})$/); if (m) return toIso(m[1], m[2], m[3]); m = v.match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[0].slice(0, 10) : ''; }
+function detectCols(head) {
+  const f = (...res) => { for (const re of res) { const i = head.findIndex(h => re.test(h)); if (i >= 0) return i; } return -1; };
+  return { date: f(/buchungstag|buchungsdatum/i, /datum|date/i, /valuta/i), desc: f(/verwendung|zweck/i, /beschreib|description/i), party: f(/beg(ü|ue|u)nstigt|zahlungspflichtig/i, /empf(ä|ae|a)nger/i, /payee|name/i, /auftraggeber/i), amount: f(/betrag|amount/i, /umsatz|summe/i) };
+}
+const CATS = [[/miete|nebenkosten|strom|gas|wasser/i, 'Wohnen'], [/rewe|edeka|aldi|lidl|netto|penny|kaufland|supermarkt/i, 'Lebensmittel'], [/aral|shell|esso|tank|deutsche bahn|\bdb\b|bvg|mvg|ticket/i, 'Mobilität'], [/versicherung|allianz|huk|ergo/i, 'Versicherung'], [/netflix|spotify|disney|amazon prime|abo/i, 'Abos'], [/apotheke|arzt|praxis/i, 'Gesundheit'], [/gehalt|lohn|salary/i, 'Gehalt']];
+function catGuess(t) { const c = CATS.find(([re]) => re.test(t)); return c ? c[1] : 'Sonstiges'; }
+function importTx(rows, map) {
+  const key = r => r.date + '|' + Number(r.amount).toFixed(2) + '|' + r.kind + '|' + r.desc.toLowerCase();
+  const have = new Set(S.data.tx.map(key)); let added = 0, skipped = 0, bad = 0;
+  for (const r of rows) {
+    const amt = deNum(r[map.amount]), date = anyDate(r[map.date]);
+    if (!date || isNaN(amt) || !amt) { bad++; continue; }
+    const desc = [map.party >= 0 ? r[map.party] : '', map.desc >= 0 ? r[map.desc] : ''].map(x => (x || '').trim()).filter(Boolean).join(' – ').slice(0, 120) || 'Umsatz';
+    const tx = { date, desc, amount: Math.abs(amt), kind: amt > 0 ? 'Einnahme' : 'Ausgabe', cat: catGuess(desc) };
+    if (have.has(key(tx))) { skipped++; continue; } have.add(key(tx)); S.data.tx.push({ id: uid(), ...tx }); added++;
+  }
+  save(); return { added, skipped, bad };
+}
+function csvDialog() {
+  modal(`<h3>Kontoauszug importieren (CSV)</h3><p class="muted small">CSV-Export aus dem Online-Banking wählen. Die Datei wird nur in diesem Browser gelesen. Doppelte Umsätze werden übersprungen.</p><input type="file" id="csvf" accept=".csv,text/csv,.txt"><div id="csvm" style="margin-top:10px"></div><div class="toolbar" style="margin-top:10px"><button class="btn primary" id="csvgo" disabled>Importieren</button><button class="btn" onclick="closeModal()">Abbrechen</button></div>`);
+  let rows = [];
+  $('#csvf').onchange = async e => { const f = e.target.files[0]; if (!f) return; const buf = await f.arrayBuffer(); let txt = new TextDecoder('utf-8').decode(buf); if (txt.includes('\uFFFD')) txt = new TextDecoder('windows-1252').decode(buf);
+    rows = parseCSV(txt); const hi = Math.max(0, rows.findIndex(r => { const d = detectCols(r); return d.date >= 0 && d.amount >= 0; })); const head = rows[hi] || []; rows = rows.slice(hi + 1); const d = detectCols(head);
+    const sel = (k, l) => `<label>${l}<select data-map="${k}"><option value="-1">–</option>${head.map((h, i) => `<option value="${i}" ${d[k] === i ? 'selected' : ''}>${esc(h)}</option>`).join('')}</select></label>`;
+    $('#csvm').innerHTML = `<div class="fgrid">${sel('date', 'Datum')}${sel('amount', 'Betrag')}${sel('party', 'Empfänger / Auftraggeber')}${sel('desc', 'Verwendungszweck')}</div><p class="muted small">${rows.length} Zeilen gefunden.</p>`; $('#csvgo').disabled = false; };
+  $('#csvgo').onclick = () => { const map = {}; document.querySelectorAll('[data-map]').forEach(s => map[s.dataset.map] = +s.value); if (map.date < 0 || map.amount < 0) return toast('Bitte Datum und Betrag zuordnen'); const r = importTx(rows, map); closeModal(); render(); toast(`${r.added} importiert, ${r.skipped} doppelt, ${r.bad} ohne Datum/Betrag`); };
+}
+function notifyDue() {
+  if (!('Notification' in window) || Notification.permission !== 'granted' || S.lastNotify === today()) return;
+  const due = S.data.tasks.filter(t => !t.done && t.due && daysUntil(t.due) <= 0);
+  if (due.length) new Notification(S.brand.name + ': ' + due.length + ' Aufgabe(n) fällig', { body: due.slice(0, 3).map(t => t.title).join('\n'), icon: 'icon-192.png' });
+  S.lastNotify = today(); save();
+}
 function packList(trip) {
   const days = trip.from && trip.to ? Math.max(1, daysUntil(trip.to) - daysUntil(trip.from) + 1) : 3;
   const base = ['Ausweis / Reisepass', 'Krankenversicherungskarte', 'Ladekabel', 'Medikamente', 'Zahnbürste & Kulturbeutel', `Unterwäsche ×${days + 1}`, `Socken ×${days + 1}`, `Oberteile ×${Math.ceil(days * .8)}`];
@@ -534,6 +595,9 @@ function bind() {
   on('#add', () => editRow(r)); on('[data-edit]', e => editRow(r, e.currentTarget.dataset.edit));
   on('[data-done]', e => { const t = S.data.tasks.find(x => x.id === e.currentTarget.dataset.done); t.done = e.currentTarget.checked; save(); render(); });
   on('[data-rev]', e => { S.settings.rev[e.currentTarget.dataset.rev] = num(e.currentTarget.value); save(); render(); });
+  on('#icsAll', () => { const it = deadlines(); if (!it.length) return toast('Keine Fristen'); download(S.brand.name.replace(/\W+/g, '_') + '_Fristen.ics', toIcs(it), 'text/calendar'); toast(it.length + ' Termine exportiert'); });
+  on('#csvImp', csvDialog);
+  on('#notifyOn', async () => { if (!('Notification' in window)) return toast('Dieser Browser kann keine Benachrichtigungen'); const r = await Notification.requestPermission(); toast(r === 'granted' ? 'Erinnerungen aktiv' : 'Nicht erlaubt'); S.lastNotify = ''; notifyDue(); });
   on('#loadDemo', loadDemo); on('#clearDemo', () => confirm('Alle Beispieldaten löschen?') && clearDemo());
   on('#runAuto', () => toast(runRules() + ' neue Aufgaben') || render()); on('#rrun', () => { toast(runRules() + ' neue Aufgaben'); render(); });
   on('[data-extract]', e => { const d = S.data.docs.find(x => x.id === e.currentTarget.dataset.extract); const x = extractContract(d.text || ''); if (!Object.keys(x).length) return toast('Keine Vertragsdaten im Text gefunden'); editRow('contracts', null, { name: d.title, ...x }); });
@@ -572,5 +636,5 @@ function download(name, text, type) { const a = document.createElement('a'); a.h
 $('#search').addEventListener('input', () => { const r = route(); if (modDef(r)) { $('#view').innerHTML = listView(r); bind(); } });
 window.addEventListener('hashchange', () => { document.body.classList.remove('menu-open'); render(); });
 $('#burger').addEventListener('click', () => document.body.classList.toggle('menu-open'));
-runRules(); render();
-window.NEXUS = { S: () => S, flightComp, skillPlan, oppScore, tenderFit, supplyPlan, revenuePlan, runRules, extractContract, classify, contractDates, invTotal, packList, loadDemo, clearDemo, margin };
+runRules(); render(); notifyDue();
+window.NEXUS = { S: () => S, deadlines, toIcs, parseCSV, deNum, anyDate, detectCols, catGuess, importTx, flightComp, skillPlan, oppScore, tenderFit, supplyPlan, revenuePlan, runRules, extractContract, classify, contractDates, invTotal, packList, loadDemo, clearDemo, margin };
