@@ -310,11 +310,42 @@ function listView(mod) {
   if (mod === 'tx') { const mo = today().slice(0, 7); const m = S.data.tx.filter(r => (r.date || '').startsWith(mo)); const out = m.filter(r => r.kind !== 'Einnahme').reduce((a, r) => a + num(r.amount), 0), inc = m.filter(r => r.kind === 'Einnahme').reduce((a, r) => a + num(r.amount), 0); extra = `<div class="toolbar"><button class="btn" id="csvImp">Kontoauszug importieren (CSV)</button></div><div class="cards"><div class="card"><div class="k">Einnahmen ${mo}</div><div class="v">${eur(inc)}</div></div><div class="card"><div class="k">Ausgaben ${mo}</div><div class="v">${eur(out)}</div></div><div class="card"><div class="k">Saldo</div><div class="v">${eur(inc - out)}</div></div></div>${budgetPanel()}${cashChart()}`; }
   if (mod === 'trips' && has('travel')) extra = `<div class="note" style="margin-bottom:12px">Travel Assistant aktiv: In jeder Reise erzeugt „Packliste“ eine Liste passend zu Dauer und Reiseart.</div>`;
   if (mod === 'partners') extra = `<div class="note" style="margin-bottom:12px">Die Provision wird auf den <b>Nettobetrag</b> gerechnet, also ohne Umsatzsteuer. Verkäufe trägst du mit Beleg unter „Partner-Verkäufe“ ein. Erfundene Verkäufe zählen nicht.</div>`;
-  return `${extra}<div class="toolbar"><button class="btn primary" id="add">+ Neu</button><span class="muted small">${rows.length} Einträge</span></div>
+  return `${extra}<div class="toolbar"><button class="btn primary" id="add">+ Neu</button><label class="btn" style="flex-direction:row">CSV importieren<input type="file" id="modCsvImp" accept=".csv,text/csv" hidden></label><button class="btn" id="modCsvExp">CSV exportieren</button><span class="muted small">${rows.length} Einträge</span></div>
   <div class="panel" style="padding:0;overflow:auto"><table><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}<th></th></tr></thead><tbody>
   ${rows.map(r => `<tr>${cols(r).map((c, n) => `<td data-l="${esc(head[n] || '')}">${c}</td>`).join('')}<td style="white-space:nowrap">${mod === 'trips' && has('travel') ? `<button class="btn sm" data-pack="${r.id}">Packliste</button> ` : ''}<button class="btn sm" data-edit="${r.id}">Bearbeiten</button></td></tr>`).join('') || `<tr><td colspan="${head.length + 1}" class="muted">Noch keine Einträge.</td></tr>`}
   </tbody></table></div>`;
 }
+/* ---------- CSV je Modul: Spalten per Feldname/Bezeichnung/Alias zuordnen ---------- */
+const CSV_ALIAS = { email: /e-?mail/, phone: /phone|telefon|mobil|handy/, company: /company|firma|organi[sz]ation|unternehmen/, city: /city|^ort$|stadt|wohnort/, notes: /notes?$|notiz/ };
+const normH = h => String(h || '').toLowerCase().replace(/[€()]/g, '').replace(/\s+/g, ' ').trim();
+function csvMap(mod, head) {
+  const f = modDef(mod).f, H = head.map(normH), m = {};
+  for (const [k, [label]] of Object.entries(f)) {
+    let i = H.findIndex(h => h === k.toLowerCase() || h === normH(label));
+    if (i < 0 && CSV_ALIAS[k]) i = H.findIndex(h => CSV_ALIAS[k].test(h));
+    if (i >= 0 && !Object.values(m).includes(i)) m[k] = i;
+  }
+  if (m.name === undefined && f.name) { const fi = H.findIndex(h => /^(first name|vorname|given name)$/.test(h)), li = H.findIndex(h => /^(last name|nachname|family name|surname)$/.test(h)); if (fi >= 0 || li >= 0) m.name = [fi, li]; }
+  return m;
+}
+function csvImportRows(mod, text) {
+  const rows = parseCSV(text).filter(r => r.some(c => String(c).trim())); if (rows.length < 2) return 0;
+  const f = modDef(mod).f, m = csvMap(mod, rows[0]); if (!Object.keys(m).length) return -1;
+  let n = 0;
+  for (const r of rows.slice(1)) {
+    const o = { id: uid() };
+    for (const [k, i] of Object.entries(m)) {
+      let v = Array.isArray(i) ? i.filter(x => x >= 0).map(x => r[x] || '').join(' ').trim() : (r[i] ?? '').trim();
+      const t = f[k][1];
+      if (t === 'number') { v = deNum(v); if (!isFinite(v)) v = ''; } else if (t === 'date') v = anyDate(v); else if (t === 'checkbox') v = /^(1|true|ja|yes|x|wahr)$/i.test(v);
+      o[k] = v;
+    }
+    if (Object.keys(o).some(k => k !== 'id' && o[k] !== '' && o[k] !== false)) { S.data[mod].push(o); n++; }
+  }
+  S.demo = false; save(); return n;
+}
+const csvCell = v => { v = v == null ? '' : String(v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+function csvExport(mod) { const f = modDef(mod).f, ks = Object.keys(f); return '\uFEFF' + [ks.map(k => csvCell(f[k][0])).join(';'), ...S.data[mod].map(r => ks.map(k => csvCell(r[k])).join(';'))].join('\r\n'); }
 function monthTotals(n = 6) {
   const d = new Date(today()), ms = [];
   for (let i = n - 1; i >= 0; i--) { const x = new Date(d.getFullYear(), d.getMonth() - i, 1); ms.push(x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0')); }
@@ -703,6 +734,8 @@ function render() {
 function bind() {
   const on = (sel, fn) => document.querySelectorAll(sel).forEach(el => el.addEventListener(el.tagName === 'INPUT' || el.tagName === 'SELECT' ? 'change' : 'click', fn));
   const r = route();
+  on('#modCsvExp', () => download(`nexus-${r}-${today()}.csv`, csvExport(r), 'text/csv'));
+  on('#modCsvImp', e => { const fl = e.currentTarget.files[0]; if (!fl) return; fl.arrayBuffer().then(buf => { let t = new TextDecoder('utf-8').decode(buf); if (t.includes('\uFFFD')) t = new TextDecoder('windows-1252').decode(buf); const n = csvImportRows(r, t.replace(/^\uFEFF/, '')); toast(n < 0 ? 'Keine passenden Spalten gefunden' : n + ' Einträge importiert'); render(); }); });
   on('#add', () => editRow(r)); on('[data-edit]', e => editRow(r, e.currentTarget.dataset.edit));
   on('[data-done]', e => { const t = S.data.tasks.find(x => x.id === e.currentTarget.dataset.done); t.done = e.currentTarget.checked; save(); render(); });
   on('[data-rev]', e => { S.settings.rev[e.currentTarget.dataset.rev] = num(e.currentTarget.value); save(); render(); });
@@ -761,4 +794,4 @@ window.addEventListener('hashchange', () => { document.body.classList.remove('me
 $('#burger').addEventListener('click', () => document.body.classList.toggle('menu-open'));
 runRules(); render(); notifyDue();
 if (navigator.storage?.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => { });
-window.NEXUS = { S: () => S, dupInvoice, mergeBackup, dunMail, monthTotals, moveOrder, searchAll, palette, applyProfile, PROFILES, budgetStatus, findRecurring, payee, deadlines, toIcs, parseCSV, deNum, anyDate, detectCols, catGuess, importTx, flightComp, skillPlan, oppScore, tenderFit, supplyPlan, revenuePlan, runRules, extractContract, classify, contractDates, invTotal, packList, loadDemo, clearDemo, margin };
+window.NEXUS = { S: () => S, csvMap, csvImportRows, csvExport, dupInvoice, mergeBackup, dunMail, monthTotals, moveOrder, searchAll, palette, applyProfile, PROFILES, budgetStatus, findRecurring, payee, deadlines, toIcs, parseCSV, deNum, anyDate, detectCols, catGuess, importTx, flightComp, skillPlan, oppScore, tenderFit, supplyPlan, revenuePlan, runRules, extractContract, classify, contractDates, invTotal, packList, loadDemo, clearDemo, margin };

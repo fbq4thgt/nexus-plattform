@@ -40,6 +40,7 @@ const NX_LANG = localStorage.getItem('nexus.lang') || ((navigator.language || 'd
     [/^Eingerichtet: (.+)$/, (m, a) => 'Set up: ' + t(a)],
     [/^(\d+) Einträge hinzugefügt$/, (m, n) => `${n} entries added`],
     [/^((?:RE|AN)-\d{4}-\d+) angelegt$/, (m, n) => `${n} created`],
+    [/^(\d+) Einträge importiert$/, (m, n) => `${n} entries imported`],
     [/^Aktiviert: (.+)$/, (m, a) => 'Activated: ' + a],
   ];
   function pat(s) { const k = s.trim(); for (const [re, f] of P) { const m = k.match(re); if (m) { const r = f(...m); if (r) return s.replace(k, r); } } const sp = k.includes(' · ') && parts(k, ' · '); return sp ? s.replace(k, sp) : null; }
