@@ -29,4 +29,4 @@ Plain HTML, CSS and JavaScript. No framework, no build step, no dependencies. A 
 ## Status
 Phase 1: everything works locally in the browser. Extensions can be activated as a demo; there are no payments, no multi-user accounts and no sync yet.
 
-Feedback and ideas are welcome via [issues](https://github.com/fbq4thgt/nexus-plattform/issues).
+Feedback and ideas are welcome on [Discord](https://discord.gg/SpCWqRawbZ), in [discussions](https://github.com/fbq4thgt/nexus-plattform/discussions) or via [issues](https://github.com/fbq4thgt/nexus-plattform/issues).
