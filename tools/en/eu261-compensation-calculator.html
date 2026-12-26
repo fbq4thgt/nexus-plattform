@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EU261 Compensation Calculator: flight delay €250, €400 or €600 (free)</title>
+<meta name="description" content="Free EU261 flight delay compensation calculator: find out whether you are owed €250, €400 or €600 based on distance and arrival delay under EU Regulation 261/2004.">
+<link rel="stylesheet" href="../../assets/nexus.css">
+</head>
+<body>
+<div class="nav"><div class="in"><b><a href="../../index.html" style="color:inherit;text-decoration:none">NEXUS</a></b><a href="freelance-rate-calculator.html">Freelance rate</a><a href="eu261-compensation-calculator.html">EU261 compensation</a><span class="spacer"></span><a href="../flight-compensation.html" class="small">Deutsch</a><a class="btn primary" href="../../app/index.html">Open app</a></div></div>
+<div class="wrap">
+<span class="badge b-success">Free tool</span>
+<h1 style="margin-top:.4em">EU261 flight delay compensation calculator</h1>
+<p>Did your flight arrive more than three hours late? Under EU Regulation 261/2004 you are often owed a fixed compensation per passenger, no matter what the ticket cost. Enter the distance and the delay at arrival.</p>
+<div class="box bordered">
+  <div class="grid g3">
+    <label>Flight distance (km)<input id="km" type="number" value="1900"></label>
+    <label>Delay at arrival (hours)<input id="delay" type="number" step="any" value="4"></label>
+    <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="eu" style="width:auto" checked> Flight within the EU</label>
+  </div>
+  <div class="grid g3" id="out"></div>
+  <div class="note" id="why"></div>
+</div>
+<h2>The rules in short</h2>
+<table><thead><tr><th>Distance</th><th>Compensation from 3 h delay</th></tr></thead><tbody>
+<tr><td>up to 1,500 km</td><td>€250</td></tr>
+<tr><td>1,500 to 3,500 km, and all flights within the EU over 1,500 km</td><td>€400</td></tr>
+<tr><td>over 3,500 km (not within the EU)</td><td>€600</td></tr>
+</tbody></table>
+<p>The regulation covers departures from an EU airport and flights into the EU on an EU airline. There is usually no claim in extraordinary circumstances such as severe weather or an air traffic control strike; strikes by the airline's own staff usually do not count as extraordinary. The distance is the great-circle distance between the airports, Frankfurt–Lisbon is about 1,900 km.</p>
+<div class="box bordered" style="margin-top:24px"><span class="badge b-info">Keep track of your claims</span><p class="titlelg">NEXUS ClaimDesk: complaints and refunds</p><p class="small" style="margin:0">Flight delay, faulty product, insurance claim: every case with amount, deadline and history. NEXUS reminds you when to follow up and shows the EU261 guide value for flights.</p><a class="btn primary" href="../../app/index.html#/claims">Open ClaimDesk</a></div>
+<p class="caption" style="margin-top:20px">Everything is calculated in your browser. No data is sent anywhere. Not legal advice; whether a claim exists depends on the individual case.</p>
+</div>
+<script>
+const $=id=>document.getElementById(id),n=v=>Number(String(v).replace(',','.'))||0,tile=(k,v,c='t-blue')=>`<div class="tile ${c}"><span class="xs">${k.toUpperCase()}</span><span class="titlexl">${v}</span></div>`;
+function comp(km,delay,eu){if(delay<3||!km)return 0;if(km<=1500)return 250;if(eu||km<=3500)return 400;return 600}
+window.comp=comp;
+function calc(){const km=n($('km').value),d=n($('delay').value),eu=$('eu').checked,c=comp(km,d,eu);
+ $('out').innerHTML=tile('Compensation per passenger','€'+c,c?'t-green':'t-yellow')+tile('Distance',km.toLocaleString('en-US')+' km')+tile('Delay',d.toLocaleString('en-US')+' h','t-purple');
+ $('why').textContent=d<3?'Under 3 hours delay at arrival there is no fixed compensation under the regulation.':km<=1500?'Distance up to 1,500 km: €250.':eu||km<=3500?'Distance over 1,500 km'+(eu&&km>3500?' within the EU':'')+': €400.':'Distance over 3,500 km outside the EU: €600.';}
+document.querySelectorAll('input').forEach(i=>i.addEventListener('input',calc));calc();
+</script>
+</body>
+</html>
