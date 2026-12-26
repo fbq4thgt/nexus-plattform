@@ -383,8 +383,16 @@ V.invoices = () => {
   if (!PLANS[S.plan].business) return businessGate();
   return `<div class="toolbar"><button class="btn primary" data-newinv="Angebot">+ Angebot</button><button class="btn primary" data-newinv="Rechnung">+ Rechnung</button></div>
   <div class="panel" style="padding:0;overflow:auto"><table><thead><tr><th>Nr.</th><th>Typ</th><th>Kunde</th><th>Datum</th><th>Brutto</th><th>Marge</th><th>Status</th><th></th></tr></thead><tbody>
-  ${S.data.invoices.slice().reverse().map(i => { const t = invTotal(i); const m = t.net ? (t.net - t.cost) / t.net * 100 : 0; const over = i.type === 'Rechnung' && i.status === 'offen' && daysUntil(i.due) < 0; return `<tr><td>${esc(i.no)}</td><td>${i.type}</td><td>${esc(i.customer)}</td><td>${fmtD(i.date)}</td><td>${eur(t.gross)}</td><td><span class="pill ${m < S.settings.minMargin ? 'p-red' : 'p-green'}">${m.toFixed(0)} %</span></td><td><span class="pill ${i.status === 'bezahlt' || i.status === 'angenommen' ? 'p-green' : over ? 'p-red' : 'p-amber'}">${over ? 'überfällig' : esc(i.status)}</span></td><td style="white-space:nowrap"><button class="btn sm" data-inv="${i.id}">Öffnen</button></td></tr>`; }).join('') || '<tr><td colspan="8" class="muted">Noch keine Angebote oder Rechnungen.</td></tr>'}</tbody></table></div>`;
+  ${S.data.invoices.slice().reverse().map(i => { const t = invTotal(i); const m = t.net ? (t.net - t.cost) / t.net * 100 : 0; const over = i.type === 'Rechnung' && i.status === 'offen' && daysUntil(i.due) < 0; return `<tr><td>${esc(i.no)}</td><td>${i.type}</td><td>${esc(i.customer)}</td><td>${fmtD(i.date)}</td><td>${eur(t.gross)}</td><td><span class="pill ${m < S.settings.minMargin ? 'p-red' : 'p-green'}">${m.toFixed(0)} %</span></td><td><span class="pill ${i.status === 'bezahlt' || i.status === 'angenommen' ? 'p-green' : over ? 'p-red' : 'p-amber'}">${over ? 'überfällig' : esc(i.status)}</span></td><td style="white-space:nowrap"><button class="btn sm" data-inv="${i.id}">Öffnen</button>${over ? ` <a class="btn sm" href="${esc(dunMail(i))}" data-dun="${i.id}">Zahlungserinnerung</a>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="8" class="muted">Noch keine Angebote oder Rechnungen.</td></tr>'}</tbody></table></div>`;
 };
+// Zahlungserinnerung als mailto: Empfänger aus CRM, Stufe aus Anzahl bisheriger Erinnerungen.
+function dunMail(i) {
+  const c = S.data.customers.find(x => x.name === i.customer) || {}, t = invTotal(i), lvl = (i.dunned || 0) + 1, en = NX_LANG === 'en', from = S.user.name || S.brand.name;
+  const subj = en ? `${lvl > 1 ? lvl + '. reminder' : 'Payment reminder'}: invoice ${i.no}` : `${lvl > 1 ? lvl + '. Erinnerung' : 'Zahlungserinnerung'}: Rechnung ${i.no}`;
+  const body = en ? `Hello ${i.customer},\n\nour invoice ${i.no} of ${fmtD(i.date)} for ${eur(t.gross)} was due on ${fmtD(i.due)}. We have not received the payment yet; it may simply have been overlooked.\n\nPlease transfer the amount within the next 7 days. If you have already paid, please ignore this message.\n\nKind regards\n${from}`
+    : `Hallo ${i.customer},\n\nunsere Rechnung ${i.no} vom ${fmtD(i.date)} über ${eur(t.gross)} war am ${fmtD(i.due)} fällig. Bisher ist keine Zahlung eingegangen – vielleicht ist sie nur untergegangen.\n\nBitte überweise den Betrag innerhalb der nächsten 7 Tage. Falls du schon bezahlt hast, betrachte diese Nachricht als erledigt.\n\nViele Grüße\n${from}`;
+  return `mailto:${encodeURIComponent(c.email || '')}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
+}
 function nextNo(type) { const y = today().slice(0, 4); const p = type === 'Angebot' ? 'AN' : 'RE'; const n = S.data.invoices.filter(i => i.type === type && i.no.startsWith(p + '-' + y)).length + 1; return `${p}-${y}-${String(n).padStart(3, '0')}`; }
 function invEditor(id, type) {
   let i = id ? S.data.invoices.find(x => x.id === id) : { id: uid(), type, no: nextNo(type), customer: '', date: today(), due: addDays(today(), 14), vat: 19, items: [{ desc: '', qty: 1, price: 0, cost: 0 }], status: type === 'Angebot' ? 'offen' : 'offen', note: '' };
@@ -687,6 +695,7 @@ function bind() {
   on('[data-rev]', e => { S.settings.rev[e.currentTarget.dataset.rev] = num(e.currentTarget.value); save(); render(); });
   on('#icsAll', () => { const it = deadlines(); if (!it.length) return toast('Keine Fristen'); download(S.brand.name.replace(/\W+/g, '_') + '_Fristen.ics', toIcs(it), 'text/calendar'); toast(it.length + ' Termine exportiert'); });
   on('#csvImp', csvDialog);
+  on('[data-dun]', e => { const i = S.data.invoices.find(x => x.id === e.currentTarget.dataset.dun); i.dunned = (i.dunned || 0) + 1; (i.log = i.log || []).push(today() + ' Zahlungserinnerung ' + i.dunned); save(); });
   on('[data-mv]', e => { const [id, st] = e.currentTarget.dataset.mv.split('|'); moveOrder(id, st); render(); });
   document.querySelectorAll('[data-card]').forEach(c => c.addEventListener('dragstart', e => e.dataTransfer.setData('text/plain', c.dataset.card)));
   document.querySelectorAll('[data-col]').forEach(c => { c.addEventListener('dragover', e => e.preventDefault()); c.addEventListener('drop', e => { e.preventDefault(); if (moveOrder(e.dataTransfer.getData('text/plain'), c.dataset.col)) render(); }); });
@@ -737,4 +746,4 @@ window.addEventListener('hashchange', () => { document.body.classList.remove('me
 $('#burger').addEventListener('click', () => document.body.classList.toggle('menu-open'));
 runRules(); render(); notifyDue();
 if (navigator.storage?.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => { });
-window.NEXUS = { S: () => S, monthTotals, moveOrder, searchAll, palette, applyProfile, PROFILES, budgetStatus, findRecurring, payee, deadlines, toIcs, parseCSV, deNum, anyDate, detectCols, catGuess, importTx, flightComp, skillPlan, oppScore, tenderFit, supplyPlan, revenuePlan, runRules, extractContract, classify, contractDates, invTotal, packList, loadDemo, clearDemo, margin };
+window.NEXUS = { S: () => S, dunMail, monthTotals, moveOrder, searchAll, palette, applyProfile, PROFILES, budgetStatus, findRecurring, payee, deadlines, toIcs, parseCSV, deNum, anyDate, detectCols, catGuess, importTx, flightComp, skillPlan, oppScore, tenderFit, supplyPlan, revenuePlan, runRules, extractContract, classify, contractDates, invTotal, packList, loadDemo, clearDemo, margin };
