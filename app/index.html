@@ -31,6 +31,8 @@
 </div>
 <div id="modal" hidden><div id="modalBox"></div></div>
 <div id="toast" hidden></div>
+<script src="i18n-en.js"></script>
+<script src="i18n.js"></script>
 <script src="app.js"></script>
 <script>if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
 let deferred; addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; installBtn.hidden = false; });
