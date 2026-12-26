@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Free Invoice Generator: create and print a PDF invoice (no sign-up)</title>
+<meta name="description" content="Free invoice generator that runs in your browser: add line items, tax rate and due date, then print or save as PDF. No account, nothing is uploaded.">
+<link rel="stylesheet" href="../../assets/nexus.css">
+<style>
+#inv{background:#fff;color:#111;border-radius:12px;padding:32px;margin-top:16px}
+#inv table{width:100%;border-collapse:collapse}#inv th,#inv td{border-bottom:1px solid #ddd;padding:6px 4px;text-align:left}#inv td.r,#inv th.r{text-align:right}
+.items input{min-width:0}.items .row{display:grid;grid-template-columns:3fr 1fr 1fr auto;gap:6px;margin-bottom:6px}
+@media print{body *{visibility:hidden}#inv,#inv *{visibility:visible}#inv{position:absolute;left:0;top:0;width:100%;margin:0;border-radius:0}}
+</style>
+</head>
+<body>
+<div class="nav"><div class="in"><b><a href="../../en.html" style="color:inherit;text-decoration:none">NEXUS</a></b><a href="invoice-generator.html">Invoice generator</a><a href="freelance-rate-calculator.html">Freelance rate</a><a href="eu261-compensation-calculator.html">EU261 compensation</a><span class="spacer"></span><a class="btn primary" href="../../app/index.html">Open app</a></div></div>
+<div class="wrap">
+<span class="badge b-success">Free tool</span>
+<h1 style="margin-top:.4em">Free invoice generator</h1>
+<p>Fill in the fields, check the preview and click <b>Print / save as PDF</b>. Nothing is uploaded; your details are remembered in this browser only, so the next invoice is quicker.</p>
+<div class="box bordered">
+  <div class="grid g3">
+    <label>Your name / business<input id="from" value="Alex Smith Design"></label>
+    <label>Your address<input id="fromAddr" value="1 Example Street, London"></label>
+    <label>Your email<input id="fromMail" value="hello@example.com"></label>
+    <label>Bill to<input id="to" value="Client Ltd"></label>
+    <label>Client address<input id="toAddr" value="22 Client Road, Manchester"></label>
+    <label>Invoice number<input id="no" value="INV-001"></label>
+    <label>Invoice date<input id="date" type="date"></label>
+    <label>Payment terms (days)<input id="terms" type="number" value="14"></label>
+    <label>Currency<select id="cur"><option>USD</option><option>EUR</option><option selected>GBP</option><option>CAD</option><option>AUD</option></select></label>
+    <label>Tax rate (%)<input id="tax" type="number" step="any" value="20"></label>
+    <label>Tax label<input id="taxLbl" value="VAT"></label>
+    <label>Payment details<input id="pay" value="Bank: 12-34-56 · Account 12345678"></label>
+  </div>
+  <h3>Line items</h3>
+  <div class="items" id="items"></div>
+  <button class="btn" id="add">+ Add line</button>
+  <button class="btn primary" id="print">Print / save as PDF</button>
+</div>
+<div id="inv"></div>
+<div class="box bordered" style="margin-top:24px"><span class="badge b-info">Send more than one invoice?</span><p class="titlelg">NEXUS BUSINESS: customers, quotes and invoices in one place</p><p class="small" style="margin:0">Keep your clients, turn an accepted quote into an invoice in one click, see what is still unpaid and get a reminder when it is overdue. Free, in your browser, no account.</p><a class="btn primary" href="../../app/index.html#/invoices">Open invoices in NEXUS</a></div>
+<p class="caption" style="margin-top:20px">Everything is calculated in your browser. Check your local invoicing and tax rules; this is not tax advice.</p>
+</div>
+<script>
+const $=id=>document.getElementById(id),n=v=>Number(String(v).replace(',','.'))||0,esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const KEEP=['from','fromAddr','fromMail','cur','tax','taxLbl','pay','terms'];
+function totals(items,tax){const net=items.reduce((a,i)=>a+n(i.q)*n(i.p),0),t=Math.round(net*n(tax))/100;return{net,tax:t,total:net+t}}
+window.totals=totals;
+let items=[{d:'Logo design',q:1,p:450},{d:'Website mockups (hours)',q:6,p:55}];
+function drawItems(){$('items').innerHTML=items.map((i,k)=>`<div class="row"><input data-k="${k}" data-f="d" value="${esc(i.d)}" placeholder="Description"><input data-k="${k}" data-f="q" type="number" step="any" value="${i.q}" placeholder="Qty"><input data-k="${k}" data-f="p" type="number" step="any" value="${i.p}" placeholder="Unit price"><button class="btn sm" data-del="${k}" aria-label="Remove line">×</button></div>`).join('');
+ document.querySelectorAll('[data-f]').forEach(e=>e.oninput=()=>{items[e.dataset.k][e.dataset.f]=e.value;draw()});document.querySelectorAll('[data-del]').forEach(e=>e.onclick=()=>{items.splice(+e.dataset.del,1);drawItems();draw()});}
+function draw(){const c=$('cur').value,m=v=>v.toLocaleString('en-GB',{style:'currency',currency:c}),t=totals(items,$('tax').value),d=$('date').value,due=d?new Date(new Date(d).getTime()+n($('terms').value)*864e5).toISOString().slice(0,10):'';
+ $('inv').innerHTML=`<div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap"><div><h2 style="margin:0">${esc($('from').value)}</h2><div>${esc($('fromAddr').value)}</div><div>${esc($('fromMail').value)}</div></div><div style="text-align:right"><h2 style="margin:0">INVOICE</h2><div>No. ${esc($('no').value)}</div><div>Date: ${d}</div><div>Due: ${due}</div></div></div>
+ <p style="margin-top:20px"><b>Bill to</b><br>${esc($('to').value)}<br>${esc($('toAddr').value)}</p>
+ <table><thead><tr><th>Description</th><th class="r">Qty</th><th class="r">Unit price</th><th class="r">Amount</th></tr></thead><tbody>${items.map(i=>`<tr><td>${esc(i.d)}</td><td class="r">${n(i.q)}</td><td class="r">${m(n(i.p))}</td><td class="r">${m(n(i.q)*n(i.p))}</td></tr>`).join('')}</tbody>
+ <tfoot><tr><td colspan="3" class="r">Subtotal</td><td class="r">${m(t.net)}</td></tr><tr><td colspan="3" class="r">${esc($('taxLbl').value)} ${n($('tax').value)} %</td><td class="r">${m(t.tax)}</td></tr><tr><td colspan="3" class="r"><b>Total due</b></td><td class="r" id="totalDue"><b>${m(t.total)}</b></td></tr></tfoot></table>
+ <p style="margin-top:20px">Please pay by ${due}. ${esc($('pay').value)}</p>`;
+ const keep={};KEEP.forEach(k=>keep[k]=$(k).value);localStorage.setItem('nexus.invgen',JSON.stringify(keep));}
+try{const k=JSON.parse(localStorage.getItem('nexus.invgen'));if(k)KEEP.forEach(x=>{if(k[x]!=null)$(x).value=k[x]})}catch(e){}
+$('date').value=new Date().toISOString().slice(0,10);
+document.querySelectorAll('.box input,.box select').forEach(i=>i.addEventListener('input',draw));
+$('add').onclick=()=>{items.push({d:'',q:1,p:0});drawItems();draw()};$('print').onclick=()=>window.print();
+drawItems();draw();
+</script>
+</body>
+</html>
