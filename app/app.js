@@ -336,12 +336,13 @@ function csvImportRows(mod, text) {
   const rows = parseCSV(text).filter(r => r.some(c => String(c).trim())); if (rows.length < 2) return 0;
   const f = modDef(mod).f, m = csvMap(mod, rows[0]); if (!Object.keys(m).length) return -1;
   let n = 0;
+  const us = Object.fromEntries(Object.entries(m).filter(([k, i]) => f[k][1] === 'date' && !Array.isArray(i)).map(([k, i]) => [k, usDates(rows.slice(1), i)]));
   for (const r of rows.slice(1)) {
     const o = { id: uid() };
     for (const [k, i] of Object.entries(m)) {
       let v = Array.isArray(i) ? i.filter(x => x >= 0).map(x => r[x] || '').join(' ').trim() : (r[i] ?? '').trim();
       const t = f[k][1];
-      if (t === 'number') { v = deNum(v); if (!isFinite(v)) v = ''; } else if (t === 'date') v = anyDate(v); else if (t === 'checkbox') v = /^(1|true|ja|yes|x|wahr)$/i.test(v);
+      if (t === 'number') { v = deNum(v); if (!isFinite(v)) v = ''; } else if (t === 'date') v = anyDate(v, us[k]); else if (t === 'checkbox') v = /^(1|true|ja|yes|x|wahr)$/i.test(v);
       o[k] = v;
     }
     if (Object.keys(o).some(k => k !== 'id' && o[k] !== '' && o[k] !== false)) { S.data[mod].push(o); n++; }
@@ -676,7 +677,7 @@ function toIcs(items) {
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//NEXUS//Fristen//DE', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:' + icsEsc(S.brand.name + ' Fristen'), ...ev, 'END:VCALENDAR'].join('\r\n') + '\r\n';
 }
 /* ---------- Bank-CSV-Import ---------- */
-const { parseCSV, deNum, anyDate, detectCols, findHeader, catGuess, rowToTx, payee } = NXBank;
+const { parseCSV, deNum, anyDate, usDates, detectCols, findHeader, catGuess, rowToTx, payee } = NXBank;
 function importTx(rows, map) {
   const key = r => r.date + '|' + Number(r.amount).toFixed(2) + '|' + r.kind + '|' + r.desc.toLowerCase();
   const have = new Set(S.data.tx.map(key)); let added = 0, skipped = 0, bad = 0;

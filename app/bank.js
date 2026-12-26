@@ -19,7 +19,7 @@ function parseCSV(text) {
 }
 function deNum(v) { v = String(v ?? '').replace(/[€\s]/g, ''); if (/,\d{1,2}$/.test(v)) v = v.replace(/\./g, '').replace(',', '.'); else v = v.replace(/,/g, ''); const n = Number(v); return isFinite(n) ? n : NaN; }
 // us: Datei schreibt Monat/Tag/Jahr (siehe usDates); sonst gilt Tag/Monat/Jahr wie in UK/IE/EU.
-function anyDate(v, us) { v = String(v || '').trim(); let m = v.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})$/); if (m) return toIso(m[1], m[2], m[3]); m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/); if (m) return us ? toIso(m[2], m[1], m[3]) : toIso(m[1], m[2], m[3]); m = v.match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[0].slice(0, 10) : ''; }
+function anyDate(v, us) { v = String(v || '').trim(); let m = v.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})$/); if (m) return toIso(m[1], m[2], m[3]); m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/); if (m) return us || +m[2] > 12 ? toIso(m[2], m[1], m[3]) : toIso(m[1], m[2], m[3]); m = v.match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[0].slice(0, 10) : ''; }
 // Schrägstrich-Daten: Steht irgendwo an zweiter Stelle eine Zahl über 12, ist die Datei Monat/Tag/Jahr.
 function usDates(rows, col) { return col >= 0 && rows.some(r => { const m = String(r[col] || '').trim().match(/^(\d{1,2})\/(\d{1,2})\//); return m && +m[2] > 12; }); }
 function detectCols(head) {
