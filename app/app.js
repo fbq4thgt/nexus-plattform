@@ -30,6 +30,13 @@ const EXT = [
   { id: 'scheduler', n: 'Employee Scheduler', buyer: 'Unternehmen', price: '14,99 €/Monat', d: 'Wochen-Schichtplan mit Stunden, Kosten und Überstundenwarnung.', unlock: ['shifts'] },
   { id: 'invoice_auto', n: 'Invoice Automation', buyer: 'Selbstständige', price: '7,99 €/Monat', d: 'Angebot → Rechnung mit einem Klick, Mahnaufgaben bei überfälligen Rechnungen.', unlock: ['rule:invoiceOverdue', 'convert'] },
   { id: 'travel', n: 'Travel Assistant', buyer: 'Reisende', price: '2,99 € einmalig', d: 'Packliste nach Reisedauer und Reiseart, Budget-Ampel je Reise.', unlock: ['packing'] },
+  { id: 'supply', n: 'SupplyRadar', buyer: 'Handwerk und Händler', price: '6,99 €/Monat', d: 'Lieferantenpreise je Artikel vergleichen: günstigster Anbieter, Ersparnis bei der nächsten Bestellung.', unlock: ['supply'] },
+  { id: 'opps', n: 'OpportunityRadar', buyer: 'Selbstständige und Firmen', price: '4,99 €/Monat', d: 'Chancen bewerten: Wert × Wahrscheinlichkeit ÷ Aufwand, gewichtete Pipeline.', unlock: ['opps'] },
+  { id: 'tenders', n: 'TenderRadar', buyer: 'Handwerk, Bau, Dienstleister', price: '9,99 €/Monat', d: 'Ausschreibungen mit Abgabefrist, Passung zu deinen Stichwörtern, Erinnerung vor Fristende.', unlock: ['tenders', 'rule:tenderDue'] },
+  { id: 'claims', n: 'ClaimDesk', buyer: 'Privatpersonen', price: '1,99 €/Monat', d: 'Reklamationen, Erstattungen und Versicherungsfälle mit Fristen; Fluggastrechte-Richtwert nach Strecke.', unlock: ['claims', 'rule:claimDue'] },
+  { id: 'skills', n: 'SkillForge', buyer: 'Lernende und Teams', price: '2,99 €/Monat', d: 'Fähigkeiten mit Stufe, Wochenstunden und Prognose, ob das Ziel bis zum Termin erreicht wird.', unlock: ['skills'] },
+  { id: 'estate', n: 'DigitalEstate', buyer: 'Privatpersonen und Selbstständige', price: '1,99 €/Monat', d: 'Domains, Konten und digitale Abos mit Verlängerung, Kosten und Notfallkontakt – ohne Passwörter.', unlock: ['estate', 'rule:estateRenew'] },
+  { id: 'revpilot', n: 'RevenuePilot', buyer: 'Unternehmen', price: '7,99 €/Monat', d: 'Umsatz-Szenarien für 12 Monate: Preis, Neukunden, Kündigungsquote, Wachstum.', unlock: ['revenue'] },
   { id: 'inv_intel', n: 'Inventory Intelligence', buyer: 'Händler', price: '9,99 €/Monat', d: 'Bestellvorschläge: was, wie viel und bei wem, mit Bestellwert.', unlock: ['reorder'] },
 ];
 const INDUSTRY = {
@@ -65,6 +72,12 @@ const M = {
     cols: r => { const nb = r.birthday ? nextBirthday(r.birthday) : ''; return [esc(r.name), esc(r.role), nb ? fmtD(nb) + ' ' + dueP(nb) : '', esc(r.phone), `${S.data.tasks.filter(t => t.owner === r.name && !t.done).length} offen`]; }, h: ['Name', 'Rolle', 'Nächster Geburtstag', 'Telefon', 'Aufgaben'] },
   properties: { area: 'LIFE', t: 'Immobilien & Mieter', ext: 'realestate', f: { object: ['Objekt / Einheit'], tenant: ['Mieter'], rent: ['Sollmiete €', 'number'], dueDay: ['Fällig am (Tag)', 'number'], paidUntil: ['Bezahlt bis (Monat)', 'month'], deposit: ['Kaution €', 'number'] },
     cols: r => { const open = monthsOpen(r.paidUntil); return [esc(r.object), esc(r.tenant), eur(r.rent), open > 0 ? `<span class="pill p-red">${open} Monat(e) offen = ${eur(open * num(r.rent))}</span>` : '<span class="pill p-green">aktuell</span>', eur(r.deposit)]; }, h: ['Objekt', 'Mieter', 'Miete', 'Status', 'Kaution'] },
+  claims: { area: 'LIFE', t: 'Reklamationen & Erstattungen', ext: 'claims', f: { title: ['Fall'], kind: ['Art', sel('Reklamation', 'Erstattung', 'Versicherungsfall', 'Flugverspätung', 'Sonstiges')], party: ['Gegenüber (Firma)'], amount: ['Forderung €', 'number'], opened: ['Eröffnet am', 'date'], due: ['Frist / Antwort bis', 'date'], km: ['Flugstrecke km (nur Flug)', 'number'], delay: ['Verspätung Std. (nur Flug)', 'number'], eu: ['Flug innerhalb der EU', 'checkbox'], status: ['Status', sel('offen', 'eingereicht', 'Rückfrage', 'erstattet', 'abgelehnt')], notes: ['Verlauf / Belege', 'textarea'] },
+    cols: r => { const g = r.kind === 'Flugverspätung' ? flightComp(r.km, r.delay, r.eu) : null; return [esc(r.title), esc(r.kind), esc(r.party), eur(r.amount) + (g !== null ? ` <span class="pill p-blue">Richtwert ${eur(g)}</span>` : ''), r.due && !['erstattet', 'abgelehnt'].includes(r.status) ? fmtD(r.due) + ' ' + dueP(r.due) : fmtD(r.due), `<span class="pill ${{ erstattet: 'p-green', abgelehnt: 'p-gray', offen: 'p-amber' }[r.status] || 'p-blue'}">${esc(r.status)}</span>`]; }, h: ['Fall', 'Art', 'Gegenüber', 'Forderung', 'Frist', 'Status'], sort: 'opened' },
+  skills: { area: 'LIFE', t: 'SkillForge – Fähigkeiten', ext: 'skills', f: { skill: ['Fähigkeit'], level: ['Stufe jetzt (1–5)', 'number'], target: ['Zielstufe (1–5)', 'number'], hours: ['Stunden pro Woche', 'number'], perLevel: ['Stunden je Stufe', 'number'], deadline: ['Ziel bis', 'date'], resources: ['Kurse / Bücher / Übungen', 'textarea'] },
+    cols: r => { const p = skillPlan(r); return [esc(r.skill), `${esc(r.level)} → ${esc(r.target)}`, p.hours + ' Std', p.done ? '<span class="pill p-green">erreicht</span>' : p.eta ? fmtD(p.eta) : '–', r.deadline ? fmtD(r.deadline) + ' ' + (p.done ? '' : p.ok ? '<span class="pill p-green">schaffbar</span>' : `<span class="pill p-red">${p.need ? f1(p.need) + ' Std/Woche nötig' : 'zu knapp'}</span>`) : '']; }, h: ['Fähigkeit', 'Stufe', 'Aufwand', 'Erreicht ca.', 'Ziel'] },
+  estate: { area: 'LIFE', t: 'DigitalEstate – digitale Werte', ext: 'estate', f: { name: ['Name (Domain, Konto, Abo …)'], type: ['Typ', sel('Domain', 'E-Mail-Konto', 'Cloud-Speicher', 'Social Media', 'Shop / Marktplatz', 'Software-Abo', 'Krypto-Wallet', 'Sonstiges')], renew: ['Verlängerung am', 'date'], cost: ['Kosten pro Jahr €', 'number'], access: ['Zugang hinterlegt bei (kein Passwort eintragen!)'], heir: ['Notfallkontakt / Erbe'], action: ['Im Notfall', sel('löschen', 'übertragen', 'Gedenkzustand', 'weiterführen')] },
+    cols: r => [esc(r.name), esc(r.type), r.renew ? fmtD(r.renew) + ' ' + dueP(r.renew) : '–', eur(r.cost), esc(r.access), esc(r.heir) + (r.action ? ` <span class="pill p-gray">${esc(r.action)}</span>` : '')], h: ['Name', 'Typ', 'Verlängerung', 'Kosten/Jahr', 'Zugang bei', 'Notfall'] },
   customers: { area: 'BUSINESS', t: 'Kunden (CRM)', f: { name: ['Name'], company: ['Firma'], email: ['E-Mail'], phone: ['Telefon'], city: ['Ort'], notes: ['Notizen / Historie', 'textarea'] },
     cols: r => { const o = S.data.orders.filter(x => x.customer === r.name); return [esc(r.name), esc(r.company), esc(r.email), esc(r.city), o.length + ' Aufträge · ' + eur(o.reduce((a, x) => a + num(x.value), 0))]; }, h: ['Name', 'Firma', 'E-Mail', 'Ort', 'Umsatz'] },
   orders: { area: 'BUSINESS', t: 'Aufträge & Projekte', f: { title: ['Auftrag'], customer: ['Kunde', 'ref:customers'], status: ['Status', sel('Anfrage', 'Angebot', 'Auftrag', 'In Arbeit', 'Abgeschlossen', 'Verloren')], service: ['Leistung', 'ref:services'], date: ['Datum', 'date'], value: ['Auftragswert €', 'number'], cost: ['Kosten €', 'number'] },
@@ -75,6 +88,12 @@ const M = {
     cols: r => [esc(r.name), esc(r.role), eur(r.rate), esc(r.maxHours)], h: ['Name', 'Rolle', 'Lohn/Std', 'Max/Woche'] },
   stock: { area: 'BUSINESS', t: 'Material & Lager', f: { sku: ['Artikelnr.'], name: ['Artikel'], qty: ['Bestand', 'number'], reorder: ['Meldebestand', 'number'], target: ['Zielbestand', 'number'], unitCost: ['EK je Stück €', 'number'], supplier: ['Lieferant'] },
     cols: r => [esc(r.sku), esc(r.name), `<span class="pill ${num(r.qty) <= num(r.reorder) ? 'p-red' : 'p-green'}">${esc(r.qty)}</span>`, esc(r.reorder), eur(num(r.qty) * num(r.unitCost)), esc(r.supplier)], h: ['Nr.', 'Artikel', 'Bestand', 'Meldebestand', 'Lagerwert', 'Lieferant'] },
+  opps: { area: 'BUSINESS', t: 'OpportunityRadar – Chancen', ext: 'opps', f: { title: ['Chance'], source: ['Quelle', sel('Empfehlung', 'Bestandskunde', 'Website', 'Messe', 'Ausschreibung', 'Kaltakquise', 'Sonstiges')], value: ['Wert €', 'number'], prob: ['Wahrscheinlichkeit %', 'number'], effort: ['Aufwand (1–5)', 'number'], next: ['Nächster Schritt'], due: ['Nächster Schritt bis', 'date'] },
+    cols: r => [esc(r.title), esc(r.source), eur(r.value), esc(r.prob) + ' %', eur(oppScore(r).weighted), `<span class="pill ${oppScore(r).score >= 1000 ? 'p-green' : oppScore(r).score >= 300 ? 'p-amber' : 'p-gray'}">${Math.round(oppScore(r).score)}</span>`, esc(r.next) + (r.due ? ' ' + dueP(r.due) : '')], h: ['Chance', 'Quelle', 'Wert', 'Wahrsch.', 'Gewichtet', 'Score', 'Nächster Schritt'] },
+  tenders: { area: 'BUSINESS', t: 'TenderRadar – Ausschreibungen', ext: 'tenders', f: { title: ['Ausschreibung'], authority: ['Vergabestelle'], value: ['Geschätzter Wert €', 'number'], deadline: ['Abgabefrist', 'date'], text: ['Leistungsbeschreibung (Text einfügen)', 'textarea'], status: ['Status', sel('prüfen', 'bieten', 'abgegeben', 'gewonnen', 'verloren', 'verzichtet')] },
+    cols: r => { const f = tenderFit(r); return [esc(r.title), esc(r.authority), eur(r.value), r.deadline ? fmtD(r.deadline) + ' ' + (['prüfen', 'bieten'].includes(r.status) ? dueP(r.deadline) : '') : '', `<span class="pill ${f.pct >= 60 ? 'p-green' : f.pct >= 30 ? 'p-amber' : 'p-gray'}" title="${esc(f.hits.join(', '))}">${f.pct} %</span>`, esc(r.status)]; }, h: ['Ausschreibung', 'Vergabestelle', 'Wert', 'Frist', 'Passung', 'Status'], sort: 'deadline' },
+  supplierPrices: { area: 'BUSINESS', t: 'Lieferantenpreise', ext: 'supply', f: { article: ['Artikel (wie im Lager)', 'ref:stock:name'], supplier: ['Lieferant'], price: ['Preis je Stück €', 'number'], minQty: ['Mindestmenge', 'number'], days: ['Lieferzeit (Tage)', 'number'], date: ['Preis vom', 'date'] },
+    cols: r => [esc(r.article), esc(r.supplier), eur(r.price), esc(r.minQty || 1), esc(r.days) + ' T', fmtD(r.date)], h: ['Artikel', 'Lieferant', 'Preis', 'Mindestmenge', 'Lieferzeit', 'Stand'], sort: 'date' },
   partners: { area: 'PARTNERS', t: 'Partner', f: { name: ['Partner'], channel: ['Kanal', sel('YouTube', 'Blog', 'Newsletter', 'Agentur', 'Reseller', 'Entwickler', 'Sonstiges')], code: ['Partnercode'], rate: ['Provision %', 'number'], discount: ['Rabattcode'], discountPct: ['Rabatt %', 'number'], whitelabel: ['White-Label erlaubt', 'checkbox'] },
     cols: r => { const c = S.data.conversions.filter(x => x.code === r.code); const rev = c.reduce((a, x) => a + num(x.amount), 0); return [esc(r.name), esc(r.channel), `<code>${esc(r.code)}</code>`, esc(r.rate) + ' %', c.length + ' · ' + eur(rev), eur(rev * num(r.rate) / 100), r.whitelabel ? '<span class="pill p-blue">White-Label</span>' : '']; }, h: ['Partner', 'Kanal', 'Code', 'Provision', 'Verkäufe', 'Verdient', ''] },
   conversions: { area: 'PARTNERS', t: 'Partner-Verkäufe', f: { date: ['Datum', 'date'], code: ['Partnercode', 'ref:partners:code'], product: ['Produkt'], amount: ['Nettobetrag €', 'number'], note: ['Beleg / Notiz'] },
@@ -82,21 +101,21 @@ const M = {
 };
 const AREAS = [
   ['ÜBERSICHT', 'blue', [['dashboard', 'Dashboard'], ['inbox', 'Posteingang (KI-Backoffice)']]],
-  ['NEXUS LIFE', 'blue', [['tx', 0], ['forecast', 'Finanz-Prognose'], ['contracts', 0], ['home', 0], ['properties', 0], ['pets', 0], ['trips', 0], ['tasks', 0], ['docs', 0], ['goals', 0], ['family', 0]]],
-  ['NEXUS BUSINESS', 'green', [['customers', 0], ['orders', 0], ['invoices', 'Angebote & Rechnungen'], ['services', 0], ['employees', 0], ['shifts', 'Schichtplan'], ['stock', 0], ['reorder', 'Bestellvorschläge'], ['profit', 'Gewinnanalyse'], ['industry', 'Branchenvorlagen']]],
+  ['NEXUS LIFE', 'blue', [['tx', 0], ['forecast', 'Finanz-Prognose'], ['contracts', 0], ['home', 0], ['properties', 0], ['pets', 0], ['trips', 0], ['tasks', 0], ['docs', 0], ['goals', 0], ['family', 0], ['claims', 0], ['skills', 0], ['estate', 0]]],
+  ['NEXUS BUSINESS', 'green', [['customers', 0], ['orders', 0], ['invoices', 'Angebote & Rechnungen'], ['services', 0], ['employees', 0], ['shifts', 'Schichtplan'], ['stock', 0], ['reorder', 'Bestellvorschläge'], ['supplierPrices', 0], ['supply', 'SupplyRadar – Preisvergleich'], ['profit', 'Gewinnanalyse'], ['revenue', 'RevenuePilot – Szenarien'], ['opps', 0], ['tenders', 0], ['industry', 'Branchenvorlagen']]],
   ['NEXUS MARKET', 'purple', [['market', 'Erweiterungen'], ['develop', 'Für Entwickler']]],
   ['NEXUS PARTNERS', 'yellow', [['partners', 0], ['conversions', 0], ['links', 'Links & White-Label']]],
   ['PLATTFORM', 'gray', [['automation', 'NEXUS Automation'], ['agents', 'NEXUS AI Agents'], ['id', 'NEXUS ID & Lizenzen'], ['settings', 'Einstellungen & Teilen']]],
 ];
-const LOCK = { forecast: 'finance_ai', properties: 'realestate', shifts: 'scheduler', reorder: 'inv_intel' };
+const LOCK = { forecast: 'finance_ai', properties: 'realestate', shifts: 'scheduler', reorder: 'inv_intel', supply: 'supply', revenue: 'revpilot' };
 
 /* ---------- Zustand ---------- */
 let S = load();
 function blank() {
   const data = {}; Object.keys(M).forEach(k => data[k] = []); data.invoices = []; data.shifts = {}; data.inbox = [];
-  return { v: 1, data, custom: {}, ext: [], plan: 'free', user: { name: '', email: '' }, brand: { name: 'NEXUS', sub: 'One platform.', accent: '#7c9cff' }, rules: defaultRules(), agents: defaultAgents(), settings: { minMargin: 20, footer: false, apiKey: '', model: 'claude-haiku-5-5' }, ref: uid().toUpperCase(), demo: false };
+  return { v: 1, data, custom: {}, ext: [], plan: 'free', user: { name: '', email: '' }, brand: { name: 'NEXUS', sub: 'One platform.', accent: '#7c9cff' }, rules: defaultRules(), agents: defaultAgents(), settings: { minMargin: 20, footer: false, apiKey: '', model: 'claude-haiku-5-5', tenderKw: '', rev: { price: 49, start: 20, newPm: 8, churn: 3 } }, ref: uid().toUpperCase(), demo: false };
 }
-function load() { try { const s = JSON.parse(localStorage.getItem(LS)); if (s && s.v === 1) { const b = blank(); for (const k in b.data) s.data[k] ??= b.data[k]; return Object.assign(b, s); } } catch (e) { } return blank(); }
+function load() { try { const s = JSON.parse(localStorage.getItem(LS)); if (s && s.v === 1) { const b = blank(); for (const k in b.data) s.data[k] ??= b.data[k]; s.settings = Object.assign(b.settings, s.settings); if (s.rules) for (const r of b.rules) if (!s.rules.some(x => x.trigger === r.trigger)) s.rules.push(r); return Object.assign(b, s); } } catch (e) { } return blank(); }
 function save() { localStorage.setItem(LS, JSON.stringify(S)); }
 function has(ext) { return S.ext.includes(ext); }
 function defaultRules() {
@@ -110,11 +129,14 @@ function defaultRules() {
     { id: 'r7', trigger: 'tripStart', days: 7, on: true },
     { id: 'r8', trigger: 'docExpiry', days: 60, on: true },
     { id: 'r9', trigger: 'rentOpen', days: 0, on: true },
+    { id: 'r10', trigger: 'tenderDue', days: 10, on: true },
+    { id: 'r11', trigger: 'claimDue', days: 7, on: true },
+    { id: 'r12', trigger: 'estateRenew', days: 30, on: true },
   ];
 }
 function defaultAgents() {
   return [
-    { id: 'a1', name: 'Fristen-Agent', goal: 'Verträge, Garantien, Dokumente und Impfungen prüfen und Aufgaben anlegen.', rules: ['r1', 'r2', 'r4', 'r8'], llm: false },
+    { id: 'a1', name: 'Fristen-Agent', goal: 'Verträge, Garantien, Dokumente und Impfungen prüfen und Aufgaben anlegen.', rules: ['r1', 'r2', 'r4', 'r8', 'r10', 'r11', 'r12'], llm: false },
     { id: 'a2', name: 'Backoffice-Agent', goal: 'Posteingang sortieren: Anfragen → Auftrag, Rechnungen → Dokument, Termine → Aufgabe.', rules: [], inbox: true, llm: false },
     { id: 'a3', name: 'Finanz-Agent', goal: 'Überfällige Rechnungen, offene Mieten und Lager unter Meldebestand melden.', rules: ['r5', 'r6', 'r9'], llm: false },
     { id: 'a4', name: 'Reise-Agent', goal: 'Vor jeder Reise Packliste und Erinnerung anlegen.', rules: ['r7'], packing: true, llm: false },
@@ -129,6 +151,9 @@ const TRIG = {
   stockLow: { n: 'Lager unter Meldebestand', items: () => S.data.stock.filter(r => num(r.qty) <= num(r.reorder)).map(r => ({ id: r.id + r.qty, date: today(), t: `Nachbestellen: ${r.name} (Bestand ${r.qty}) bei ${r.supplier || 'Lieferant'}` })) },
   tripStart: { n: 'Reisebeginn', items: () => S.data.trips.filter(r => r.from).map(r => ({ id: r.id, date: r.from, t: `Reise nach ${r.dest}: Dokumente, Packliste, Check-in` })) },
   docExpiry: { n: 'Dokument läuft ab', items: () => S.data.docs.filter(r => r.expiry).map(r => ({ id: r.id, date: r.expiry, t: `${r.type || 'Dokument'} läuft ab: ${r.title}` })) },
+  tenderDue: { n: 'Abgabefrist Ausschreibung', ext: 'tenders', items: () => S.data.tenders.filter(r => r.deadline && ['prüfen', 'bieten'].includes(r.status)).map(r => ({ id: r.id, date: r.deadline, t: `Angebot abgeben: ${r.title} (${r.authority || 'Vergabestelle'})` })) },
+  claimDue: { n: 'Frist Reklamation / Erstattung', ext: 'claims', items: () => S.data.claims.filter(r => r.due && !['erstattet', 'abgelehnt'].includes(r.status)).map(r => ({ id: r.id + r.due, date: r.due, t: `Nachhaken: ${r.title} bei ${r.party || 'Gegenüber'} (${eur(r.amount)})` })) },
+  estateRenew: { n: 'Verlängerung digitaler Wert', ext: 'estate', items: () => S.data.estate.filter(r => r.renew).map(r => ({ id: r.id + r.renew, date: r.renew, t: `Verlängern oder kündigen: ${r.name} (${eur(r.cost)}/Jahr)` })) },
   rentOpen: { n: 'Miete offen', ext: 'realestate', items: () => S.data.properties.filter(r => monthsOpen(r.paidUntil) > 0).map(r => ({ id: r.id + r.paidUntil, date: today(), t: `Miete offen: ${r.tenant} (${r.object}) – ${monthsOpen(r.paidUntil)} Monat(e)` })) },
 };
 
@@ -143,6 +168,34 @@ function contractDates(r) {
 function yearCost(r) { return num(r.cost) * (r.interval === 'jährlich' ? 1 : 12); }
 function nextBirthday(b) { const d = parseD(b), t = parseD(today()); let n = new Date(t.getFullYear(), d.getMonth(), d.getDate()); if (n < t) n = new Date(t.getFullYear() + 1, d.getMonth(), d.getDate()); return iso(n); }
 function monthsOpen(paidUntil) { if (!paidUntil) return 0; const [y, m] = paidUntil.split('-').map(Number); const t = new Date(); return Math.max(0, (t.getFullYear() - y) * 12 + (t.getMonth() + 1 - m)); }
+// EU-Verordnung 261/2004, Ankunftsverspätung ab 3 Std.; Richtwert, keine Rechtsberatung
+function flightComp(km, delay, eu) { km = num(km); if (num(delay) < 3 || !km) return 0; return km <= 1500 ? 250 : eu || km <= 3500 ? 400 : 600; }
+function skillPlan(r) {
+  const gap = Math.max(0, num(r.target) - num(r.level)), hours = gap * (num(r.perLevel) || 20), hpw = num(r.hours);
+  if (!gap) return { hours: 0, done: true };
+  const eta = hpw ? addDays(today(), Math.ceil(hours / hpw * 7)) : '';
+  const wk = r.deadline ? daysUntil(r.deadline) / 7 : 0;
+  return { hours, eta, ok: !!(eta && r.deadline && eta <= r.deadline), need: wk > 0 ? hours / wk : 0 };
+}
+function oppScore(r) { const weighted = num(r.value) * num(r.prob) / 100; return { weighted, score: weighted / Math.max(1, num(r.effort) || 1) }; }
+function tenderFit(r) {
+  const kw = (S.settings.tenderKw || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+  const txt = ((r.title || '') + ' ' + (r.text || '')).toLowerCase(); const hits = kw.filter(k => txt.includes(k));
+  return { hits, pct: kw.length ? Math.round(hits.length / kw.length * 100) : 0 };
+}
+function supplyPlan() {
+  return S.data.stock.map(r => {
+    const qty = Math.max(0, (num(r.target) || num(r.reorder) * 2) - num(r.qty)) || num(r.target) || 1;
+    const offers = S.data.supplierPrices.filter(o => o.article === r.name && num(o.minQty || 1) <= qty).sort((a, b) => num(a.price) - num(b.price));
+    const best = offers[0]; const save = best ? (num(r.unitCost) - num(best.price)) * qty : 0;
+    return { r, qty, offers, best, save };
+  }).filter(x => x.offers.length);
+}
+function revenuePlan(p, months = 12) {
+  let c = num(p.start), cum = 0; const rows = [];
+  for (let m = 1; m <= months; m++) { c = c * (1 - num(p.churn) / 100) + num(p.newPm); const mrr = c * num(p.price); cum += mrr; rows.push({ m, c, mrr, cum }); }
+  return rows;
+}
 function margin(o) { const v = num(o.value), c = num(o.cost); return { abs: v - c, pct: v ? (v - c) / v * 100 : 0 }; }
 function invTotal(i) { const net = i.items.reduce((a, x) => a + num(x.qty) * num(x.price), 0); const cost = i.items.reduce((a, x) => a + num(x.qty) * num(x.cost), 0); const vat = net * num(i.vat) / 100; return { net, vat, gross: net + vat, cost }; }
 
@@ -339,6 +392,22 @@ V.reorder = () => {
   return `<div class="cards"><div class="card"><div class="k">Artikel nachbestellen</div><div class="v">${low.length}</div></div><div class="card"><div class="k">Bestellwert</div><div class="v">${eur(low.reduce((a, r) => a + r.val, 0))}</div></div></div>
   ${Object.entries(bySup).map(([s, rs]) => `<div class="panel"><h3>${esc(s)} · ${eur(rs.reduce((a, r) => a + r.val, 0))}</h3><table><thead><tr><th>Artikel</th><th>Bestand</th><th>Bestellen</th><th>Wert</th></tr></thead><tbody>${rs.map(r => `<tr><td>${esc(r.name)} <span class="muted">${esc(r.sku)}</span></td><td>${r.qty}</td><td><b>${r.q}</b></td><td>${eur(r.val)}</td></tr>`).join('')}</tbody></table><button class="btn sm" data-copyorder="${esc(s)}">Bestelltext kopieren</button></div>`).join('') || '<div class="panel muted">Alles über Meldebestand.</div>'}`;
 };
+V.supply = () => {
+  if (!PLANS[S.plan].business) return businessGate(); if (!has('supply')) return lockedView('supply');
+  const plan = supplyPlan(), total = plan.reduce((a, x) => a + Math.max(0, x.save), 0);
+  return `<div class="cards"><div class="card"><div class="k">Mögliche Ersparnis nächste Bestellung</div><div class="v">${eur(total)}</div><div class="s">${plan.filter(x => x.save > 0).length} Artikel günstiger zu haben</div></div></div>
+  <p class="muted small">Vergleicht deinen aktuellen Einkaufspreis im Lager mit den Preisen unter „Lieferantenpreise“. Menge = Zielbestand minus Bestand; Angebote mit höherer Mindestmenge zählen nicht.</p>
+  <div class="panel" style="padding:0;overflow:auto"><table><thead><tr><th>Artikel</th><th>Menge</th><th>Jetzt</th><th>Günstigster</th><th>Ersparnis</th><th>Alle Angebote</th></tr></thead><tbody>${plan.map(x => `<tr><td data-l="Artikel">${esc(x.r.name)}</td><td data-l="Menge">${x.qty}</td><td data-l="Jetzt">${eur(x.r.unitCost)} · ${esc(x.r.supplier)}</td><td data-l="Günstigster">${eur(x.best.price)} · ${esc(x.best.supplier)}${x.best.days ? ` <span class="muted small">${esc(x.best.days)} T</span>` : ''}</td><td data-l="Ersparnis"><span class="pill ${x.save > 0 ? 'p-green' : 'p-gray'}">${eur(x.save)}</span></td><td data-l="Alle" class="small">${x.offers.map(o => esc(o.supplier) + ' ' + eur(o.price)).join(' · ')}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Noch keine Lieferantenpreise zu Lagerartikeln. Unter „Lieferantenpreise“ eintragen (Artikelname wie im Lager).</td></tr>'}</tbody></table></div>`;
+};
+V.revenue = () => {
+  if (!PLANS[S.plan].business) return businessGate(); if (!has('revpilot')) return lockedView('revpilot');
+  const p = S.settings.rev, sc = [['Vorsichtig', { ...p, newPm: num(p.newPm) * .5, churn: num(p.churn) * 1.5 }], ['Basis', p], ['Optimistisch', { ...p, newPm: num(p.newPm) * 1.5, churn: num(p.churn) * .7 }]].map(([n, q]) => [n, revenuePlan(q)]);
+  const base = sc[1][1];
+  return `<div class="panel"><h3>Annahmen</h3><div class="fgrid"><label>Preis pro Kunde und Monat €<input data-rev="price" type="number" value="${esc(p.price)}"></label><label>Kunden heute<input data-rev="start" type="number" value="${esc(p.start)}"></label><label>Neukunden pro Monat<input data-rev="newPm" type="number" value="${esc(p.newPm)}"></label><label>Kündigungsquote % pro Monat<input data-rev="churn" type="number" value="${esc(p.churn)}"></label></div></div>
+  <div class="cards">${sc.map(([n, r]) => `<div class="card"><div class="k">${n} – Monat 12</div><div class="v">${eur(r[11].mrr)}</div><div class="s">${Math.round(r[11].c)} Kunden · 12 Monate ${eur(r[11].cum)}</div></div>`).join('')}</div>
+  <p class="muted small">Vorsichtig = halb so viele Neukunden, 1,5-fache Kündigungsquote. Optimistisch = 1,5-fache Neukunden, 0,7-fache Kündigungsquote. Rechnung: Kunden × (1 − Kündigungsquote) + Neukunden, jeden Monat.</p>
+  <div class="panel" style="padding:0;overflow:auto"><table><thead><tr><th>Monat</th><th>Kunden</th><th>Monatsumsatz</th><th>Kumuliert</th></tr></thead><tbody>${base.map(r => `<tr><td data-l="Monat">${r.m}</td><td data-l="Kunden">${f1(r.c)}</td><td data-l="Monatsumsatz">${eur(r.mrr)}</td><td data-l="Kumuliert">${eur(r.cum)}</td></tr>`).join('')}</tbody></table></div>`;
+};
 V.profit = () => {
   if (!PLANS[S.plan].business) return businessGate();
   const done = S.data.orders.filter(o => o.status !== 'Verloren' && o.status !== 'Anfrage');
@@ -399,7 +468,7 @@ V.agents = () => `<p class="muted">Agenten bündeln Regeln und Aufgaben. Ohne AP
 V.id = () => `<div class="panel"><h3>NEXUS ID</h3><p class="muted small">Ein Konto für alle Module, Käufe, Abos, Lizenzen und Erweiterungen. Phase 1 speichert lokal in diesem Browser.</p><div class="fgrid"><label>Name<input id="un" value="${esc(S.user.name)}"></label><label>E-Mail<input id="ue" value="${esc(S.user.email)}"></label></div><button class="btn primary" id="usave" style="margin-top:10px">Speichern</button></div>
   <div class="panel"><h3>Tarif</h3><div class="mkt">${Object.entries(PLANS).map(([k, p]) => `<div class="card"><b>${p.n}</b><span class="v" style="font-size:1.1rem">${p.p}</span><span class="muted small">${p.business ? 'LIFE + BUSINESS' : k === 'free' ? 'LIFE-Grundfunktionen' : 'LIFE komplett'}</span>${S.plan === k ? '<span class="pill p-green" style="width:fit-content">aktuell</span>' : `<button class="btn sm" onclick="setPlan('${k}')">Wählen (Demo)</button>`}</div>`).join('')}</div></div>
   <div class="panel"><h3>Lizenzen & Erweiterungen</h3>${S.ext.map(id => `<div>✓ ${esc(EXT.find(e => e.id === id)?.n)}</div>`).join('') || '<p class="muted">Keine.</p>'}<p class="muted small">Weitere Einnahmequellen sind geplant: Team- und Firmenlizenzen, White-Label-Lizenzen sowie Einrichtung und Datenübernahme. Siehe docs/LIZENZEN.md.</p></div>`;
-V.settings = () => `<div class="panel"><h3>Allgemein</h3><div class="fgrid"><label>Mindestmarge für Warnungen (%)<input id="smm" type="number" value="${S.settings.minMargin}"></label><label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="sfoot" style="width:auto" ${S.settings.footer ? 'checked' : ''}> Belege mit dezentem Hinweis „Erstellt mit ${esc(S.brand.name)}“ (standardmäßig aus)</label></div></div>
+V.settings = () => `<div class="panel"><h3>Allgemein</h3><div class="fgrid"><label>Mindestmarge für Warnungen (%)<input id="smm" type="number" value="${S.settings.minMargin}"></label><label>TenderRadar-Stichwörter (Komma)<input id="stkw" value="${esc(S.settings.tenderKw)}" placeholder="z. B. Heizung, Sanitär, Wartung"></label><label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="sfoot" style="width:auto" ${S.settings.footer ? 'checked' : ''}> Belege mit dezentem Hinweis „Erstellt mit ${esc(S.brand.name)}“ (standardmäßig aus)</label></div></div>
   <div class="panel"><h3>KI (optional)</h3><p class="muted small">Eigener Anthropic-API-Schlüssel. Er bleibt nur in diesem Browser und geht direkt an api.anthropic.com. Kosten entstehen auf deinem eigenen API-Konto.</p><div class="fgrid"><label>API-Schlüssel<input id="skey" type="password" value="${esc(S.settings.apiKey)}" autocomplete="off"></label><label>Modell<input id="smod" value="${esc(S.settings.model)}"></label></div></div>
   <div class="toolbar"><button class="btn primary" id="ssave">Speichern</button></div>
   <div class="panel"><h3>Teilen & Empfehlen</h3><p class="muted small">Dein Empfehlungslink: Wer darüber kommt, bekommt einen Rabatt, und du bekommst eine Gutschrift. Das gilt erst, wenn es echte Zahlungen gibt (Phase 5).</p><input readonly value="${esc(location.href.replace(/app\/.*$/, 'index.html') + '?invite=' + S.ref)}"><div class="toolbar" style="margin-top:10px"><button class="btn" id="share">Bericht teilen (HTML-Datei)</button><button class="btn" id="exp">Backup exportieren</button><label class="btn" style="flex-direction:row">Backup importieren<input type="file" id="imp" accept=".json" hidden></label><button class="btn danger" id="wipe">Alle Daten löschen</button></div></div>`;
@@ -407,7 +476,7 @@ V.settings = () => `<div class="panel"><h3>Allgemein</h3><div class="fgrid"><lab
 /* ---------- Beispieldaten ---------- */
 function loadDemo() {
   const t = today(), D = n => addDays(t, n), Mo = n => addMonths(t, n);
-  const d = S.data; S.demo = true; S.plan = 'pro'; S.ext = ['finance_ai', 'realestate', 'petpro', 'scheduler', 'invoice_auto', 'travel', 'inv_intel']; S.user = { name: S.user.name || 'Alex Muster', email: S.user.email || 'alex@example.com' };
+  const d = S.data; S.demo = true; S.plan = 'pro'; S.ext = ['finance_ai', 'realestate', 'petpro', 'scheduler', 'invoice_auto', 'travel', 'inv_intel', 'supply', 'opps', 'tenders', 'claims', 'skills', 'estate', 'revpilot']; S.settings.tenderKw = S.settings.tenderKw || 'Heizung, Sanitär, Wartung, Bad'; S.user = { name: S.user.name || 'Alex Muster', email: S.user.email || 'alex@example.com' };
   const P = (mod, arr) => arr.forEach(o => d[mod].push({ id: uid(), ...o }));
   P('tx', [{ date: D(-2), desc: 'Supermarkt', amount: 64.3, kind: 'Ausgabe', cat: 'Lebensmittel' }, { date: D(-5), desc: 'Miete', amount: 890, kind: 'Ausgabe', cat: 'Wohnen' }, { date: D(-6), desc: 'Gehalt', amount: 2850, kind: 'Einnahme', cat: 'Gehalt' }, { date: D(-1), desc: 'Tanken', amount: 58, kind: 'Ausgabe', cat: 'Mobilität' }, { date: D(-33), desc: 'Supermarkt', amount: 71.5, kind: 'Ausgabe', cat: 'Lebensmittel' }, { date: D(-36), desc: 'Miete', amount: 890, kind: 'Ausgabe', cat: 'Wohnen' }]);
   P('contracts', [{ name: 'Fitnessstudio', provider: 'FitClub', cost: 29.9, interval: 'monatlich', start: addMonths(D(20), -12), term: 12, renew: 1, notice: 28 }, { name: 'Handyvertrag', provider: 'Mobilfunk', cost: 24.99, interval: 'monatlich', start: addMonths(D(45), -24), term: 24, renew: 1, notice: 30 }, { name: 'Hausrat', provider: 'Versicherer', cost: 96, interval: 'jährlich', start: addMonths(D(70), -12), term: 12, renew: 12, notice: 90 }]);
@@ -424,6 +493,12 @@ function loadDemo() {
   P('employees', [{ name: 'Mia', role: 'Gesellin', rate: 21, maxHours: 40 }, { name: 'Leon', role: 'Azubi', rate: 9, maxHours: 38 }]);
   P('stock', [{ sku: 'K-15', name: 'Kupferrohr 15 mm (m)', qty: 8, reorder: 20, target: 60, unitCost: 6.4, supplier: 'Großhandel Nord' }, { sku: 'D-01', name: 'Dichtungsset', qty: 40, reorder: 15, target: 50, unitCost: 2.1, supplier: 'Großhandel Nord' }]);
   P('partners', [{ name: 'Handwerk-Blog', channel: 'Blog', code: 'HWBLOG', rate: 30, discount: 'HWBLOG10', discountPct: 10, whitelabel: false }, { name: 'Agentur Muster', channel: 'Agentur', code: 'AGMUST', rate: 20, discount: '', discountPct: 0, whitelabel: true }]);
+  P('supplierPrices', [{ article: 'Kupferrohr 15 mm (m)', supplier: 'Großhandel Nord', price: 6.4, minQty: 1, days: 2, date: D(-30) }, { article: 'Kupferrohr 15 mm (m)', supplier: 'Metall Süd', price: 5.75, minQty: 25, days: 4, date: D(-8) }, { article: 'Kupferrohr 15 mm (m)', supplier: 'Online-Fachhandel', price: 5.95, minQty: 1, days: 3, date: D(-5) }, { article: 'Dichtungsset', supplier: 'Online-Fachhandel', price: 1.85, minQty: 50, days: 3, date: D(-5) }]);
+  P('opps', [{ title: 'Wartungsvertrag Wohnanlage', source: 'Bestandskunde', value: 4800, prob: 60, effort: 2, next: 'Angebot schicken', due: D(4) }, { title: 'Badsanierung Neubau', source: 'Empfehlung', value: 14500, prob: 25, effort: 4, next: 'Besichtigung', due: D(9) }]);
+  P('tenders', [{ title: 'Wartung Heizungsanlagen Grundschule', authority: 'Stadt Musterstadt', value: 38000, deadline: D(12), status: 'bieten', text: 'Jährliche Wartung und Störungsdienst der Heizung und Sanitär-Anlagen in 3 Gebäuden.' }, { title: 'Dachsanierung Turnhalle', authority: 'Kreis Beispiel', value: 120000, deadline: D(20), status: 'prüfen', text: 'Abdichtung und Dämmung Flachdach.' }]);
+  P('claims', [{ title: 'Flug LIS–FRA 4 Std. verspätet', kind: 'Flugverspätung', party: 'Airline', amount: 400, opened: D(-10), due: D(4), km: 1890, delay: 4, eu: true, status: 'eingereicht' }, { title: 'Kopfhörer defekt', kind: 'Reklamation', party: 'Elektronikshop', amount: 129, opened: D(-3), due: D(11), status: 'offen' }]);
+  P('skills', [{ skill: 'Englisch (Beruf)', level: 2, target: 4, hours: 3, perLevel: 40, deadline: Mo(9) }, { skill: 'Excel-Formeln', level: 3, target: 4, hours: 2, perLevel: 20, deadline: Mo(2) }]);
+  P('estate', [{ name: 'musterfirma.de', type: 'Domain', renew: D(25), cost: 12, access: 'Passwortmanager, Ordner Firma', heir: 'Sam', action: 'übertragen' }, { name: 'Cloud-Fotos 2 TB', type: 'Cloud-Speicher', renew: D(80), cost: 99.99, access: 'Passwortmanager', heir: 'Sam', action: 'übertragen' }]);
   d.invoices.push({ id: uid(), type: 'Rechnung', no: nextNo('Rechnung'), customer: 'Jana Berger', date: D(-20), due: D(-6), vat: 19, items: [{ desc: 'Heizungspumpe tauschen', qty: 1, price: 640, cost: 410 }], status: 'offen' });
   save(); runRules(); render(); toast('Beispieldaten geladen');
 }
@@ -458,6 +533,7 @@ function bind() {
   const r = route();
   on('#add', () => editRow(r)); on('[data-edit]', e => editRow(r, e.currentTarget.dataset.edit));
   on('[data-done]', e => { const t = S.data.tasks.find(x => x.id === e.currentTarget.dataset.done); t.done = e.currentTarget.checked; save(); render(); });
+  on('[data-rev]', e => { S.settings.rev[e.currentTarget.dataset.rev] = num(e.currentTarget.value); save(); render(); });
   on('#loadDemo', loadDemo); on('#clearDemo', () => confirm('Alle Beispieldaten löschen?') && clearDemo());
   on('#runAuto', () => toast(runRules() + ' neue Aufgaben') || render()); on('#rrun', () => { toast(runRules() + ' neue Aufgaben'); render(); });
   on('[data-extract]', e => { const d = S.data.docs.find(x => x.id === e.currentTarget.dataset.extract); const x = extractContract(d.text || ''); if (!Object.keys(x).length) return toast('Keine Vertragsdaten im Text gefunden'); editRow('contracts', null, { name: d.title, ...x }); });
@@ -486,7 +562,7 @@ function bind() {
   on('[data-agentai]', async e => { const a = S.agents.find(x => x.id === e.currentTarget.dataset.agentai); $('#agOut').innerHTML = '<p class="muted">KI arbeitet …</p>'; const ctx = { offeneAufgaben: S.data.tasks.filter(t => !t.done).map(t => [t.title, t.due]), vertraege: S.data.contracts.map(c => [c.name, c.cost, c.interval, contractDates(c).deadline]), offeneRechnungen: S.data.invoices.filter(i => i.status === 'offen').map(i => [i.no, i.customer, invTotal(i).gross, i.due]) }; try { const ans = await askLLM(`Du bist der "${a.name}" in einer Organisations-App. Ziel: ${a.goal}\nDaten (JSON): ${JSON.stringify(ctx).slice(0, 6000)}\nGib auf Deutsch maximal 5 konkrete nächste Schritte mit Begründung.`); $('#agOut').innerHTML = `<div class="note" style="white-space:pre-wrap">${esc(ans)}</div>`; } catch (err) { $('#agOut').innerHTML = `<div class="note">Fehler: ${esc(err.message)}</div>`; } });
   on('#agadd', () => { const n = $('#agn').value.trim(); if (!n) return toast('Name fehlt'); S.agents.push({ id: 'a' + uid(), name: n, goal: $('#agg').value, rules: [...$('#agr').selectedOptions].map(o => o.value), llm: false }); save(); render(); });
   on('#usave', () => { S.user = { name: $('#un').value, email: $('#ue').value }; save(); render(); toast('Gespeichert'); });
-  on('#ssave', () => { S.settings.minMargin = num($('#smm').value); S.settings.footer = $('#sfoot').checked; S.settings.apiKey = $('#skey').value.trim(); S.settings.model = $('#smod').value.trim() || 'claude-haiku-5-5'; save(); toast('Gespeichert'); render(); });
+  on('#ssave', () => { S.settings.minMargin = num($('#smm').value); S.settings.tenderKw = $('#stkw').value; S.settings.footer = $('#sfoot').checked; S.settings.apiKey = $('#skey').value.trim(); S.settings.model = $('#smod').value.trim() || 'claude-haiku-5-5'; save(); toast('Gespeichert'); render(); });
   on('#exp', () => { const s = JSON.parse(JSON.stringify(S)); s.settings.apiKey = ''; download('nexus-backup-' + today() + '.json', JSON.stringify(s, null, 1), 'application/json'); });
   on('#imp', e => { const f = e.currentTarget.files[0]; if (!f) return; f.text().then(t => { const s = JSON.parse(t); if (s.v !== 1 || !s.data) return toast('Keine NEXUS-Sicherung'); S = Object.assign(blank(), s); save(); render(); toast('Importiert'); }); });
   on('#wipe', () => { if (confirm('Wirklich ALLE Daten in diesem Browser löschen?')) { localStorage.removeItem(LS); S = blank(); render(); } });
@@ -497,4 +573,4 @@ $('#search').addEventListener('input', () => { const r = route(); if (modDef(r))
 window.addEventListener('hashchange', () => { document.body.classList.remove('menu-open'); render(); });
 $('#burger').addEventListener('click', () => document.body.classList.toggle('menu-open'));
 runRules(); render();
-window.NEXUS = { S: () => S, runRules, extractContract, classify, contractDates, invTotal, packList, loadDemo, clearDemo, margin };
+window.NEXUS = { S: () => S, flightComp, skillPlan, oppScore, tenderFit, supplyPlan, revenuePlan, runRules, extractContract, classify, contractDates, invTotal, packList, loadDemo, clearDemo, margin };

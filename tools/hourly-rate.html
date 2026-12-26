@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stundensatz-Rechner für Selbstständige und Freelancer (kostenlos)</title>
+<meta name="description" content="Kostenloser Stundensatz-Rechner: aus Wunschgewinn, Kosten, Urlaub, Krankheit und abrechenbarem Anteil den Mindest-Stundensatz und Tagessatz berechnen.">
+<link rel="stylesheet" href="../assets/nexus.css">
+</head>
+<body>
+<div class="nav"><div class="in"><b><a href="../index.html" style="color:inherit;text-decoration:none">NEXUS</a></b><a href="profit-calculator.html">Gewinnmarge</a><a href="hourly-rate.html">Stundensatz</a><a href="notice-period.html">Kündigungsfrist</a><a href="flight-compensation.html">Fluggastrechte</a><a href="wedding-budget.html">Hochzeitsbudget</a><a href="expense-tracker.html">Ausgaben</a><span class="spacer"></span><a class="btn primary" href="../app/index.html">App öffnen</a></div></div>
+<div class="wrap">
+<span class="badge b-success">Kostenloses Tool</span>
+<h1 style="margin-top:.4em">Stundensatz-Rechner</h1>
+<p>Welchen Stundensatz brauche ich, damit am Ende genug übrig bleibt? Die meisten rechnen mit 40 Stunden × 52 Wochen und landen viel zu niedrig, weil Urlaub, Krankheit, Feiertage und nicht abrechenbare Arbeit (Akquise, Buchhaltung, Angebote) fehlen.</p>
+<div class="box bordered">
+  <div class="grid g3">
+    <label>Wunschgewinn pro Jahr vor Steuern (€)<input id="inc" type="number" step="any" value="60000"></label>
+    <label>Betriebskosten pro Jahr (€)<input id="cost" type="number" step="any" value="12000"></label>
+    <label>Arbeitsstunden pro Tag<input id="hpd" type="number" step="any" value="8"></label>
+    <label>Urlaubstage<input id="vac" type="number" value="30"></label>
+    <label>Krankheitstage (Annahme)<input id="sick" type="number" value="10"></label>
+    <label>Feiertage an Werktagen<input id="hol" type="number" value="10"></label>
+    <label>Abrechenbarer Anteil (%)<input id="bill" type="number" step="any" value="65"></label>
+  </div>
+  <div class="grid g4" id="out"></div>
+</div>
+<h2>Warum der Satz höher ist als gedacht</h2>
+<p>Ein Jahr hat rund 260 Werktage. Nach 30 Tagen Urlaub, 10 Krankheitstagen und 10 Feiertagen bleiben 210. Davon sind selten mehr als zwei Drittel abrechenbar. Bei 8 Stunden am Tag und 65 % abrechenbarem Anteil sind das 1.092 Stunden im Jahr, nicht 2.080. Wer 72.000 € (Gewinn plus Kosten) einnehmen muss, braucht deshalb rund 66 € pro Stunde statt 35 €.</p>
+<table><thead><tr><th>Weg</th><th>Gut für</th><th>Grenze</th></tr></thead><tbody>
+<tr><td>Satz der Konkurrenz übernehmen</td><td>erste Orientierung</td><td>deren Kosten und Auslastung kennst du nicht</td></tr>
+<tr><td>Dieser Rechner</td><td>Untergrenze, die deine Kosten deckt</td><td>Steuern und Rücklagen musst du im Wunschgewinn mitdenken</td></tr>
+<tr><td>NEXUS BUSINESS</td><td>Leistungen mit Preis und Kosten, Marge je Auftrag, Warnung bei zu knappen Preisen</td><td>braucht etwas Einrichtung</td></tr>
+</tbody></table>
+<div class="box bordered" style="margin-top:24px">
+  <span class="badge b-info">Für Selbstständige</span>
+  <p class="titlelg">NEXUS BUSINESS: Preise, Angebote und Marge an einem Ort</p>
+  <p class="small" style="margin:0">Leg deine Leistungen mit Stundensatz an, schreib Angebote, mach sie mit einem Klick zur Rechnung und sieh je Auftrag, was wirklich übrig bleibt.</p>
+  <a class="btn primary" href="../app/index.html#/services">Leistungen & Preise öffnen</a>
+</div>
+<p class="caption" style="margin-top:20px">Alle Rechnungen laufen in deinem Browser. Es werden keine Daten gesendet. Keine Steuerberatung.</p>
+</div>
+<script>
+const $=id=>document.getElementById(id),n=v=>Number(String(v).replace(',','.'))||0,eur=v=>v.toLocaleString('de-DE',{style:'currency',currency:'EUR'}),tile=(k,v,c='t-blue')=>`<div class="tile ${c}"><span class="xs">${k.toUpperCase()}</span><span class="titlexl">${v}</span></div>`;
+function calc(){const days=Math.max(0,260-n($('vac').value)-n($('sick').value)-n($('hol').value)),hrs=days*n($('hpd').value)*n($('bill').value)/100,need=n($('inc').value)+n($('cost').value),rate=hrs?need/hrs:0;
+ $('out').innerHTML=tile('Abrechenbare Stunden/Jahr',Math.round(hrs).toLocaleString('de-DE'))+tile('Mindest-Stundensatz',eur(rate),'t-green')+tile('Tagessatz ('+n($('hpd').value)+' Std)',eur(rate*n($('hpd').value)),'t-purple')+tile('Umsatzziel/Monat',eur(need/12),'t-yellow');}
+document.querySelectorAll('input').forEach(i=>i.addEventListener('input',calc));calc();
+</script>
+</body>
+</html>

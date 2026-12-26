@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kündigungsfrist-Rechner: bis wann muss ich kündigen? (kostenlos)</title>
+<meta name="description" content="Kostenloser Kündigungsfrist-Rechner für Handy, Fitnessstudio, Strom und Versicherung: Laufzeitende und letzten Kündigungstag aus Vertragsbeginn, Mindestlaufzeit, Verlängerung und Frist berechnen.">
+<link rel="stylesheet" href="../assets/nexus.css">
+</head>
+<body>
+<div class="nav"><div class="in"><b><a href="../index.html" style="color:inherit;text-decoration:none">NEXUS</a></b><a href="profit-calculator.html">Gewinnmarge</a><a href="hourly-rate.html">Stundensatz</a><a href="notice-period.html">Kündigungsfrist</a><a href="flight-compensation.html">Fluggastrechte</a><a href="wedding-budget.html">Hochzeitsbudget</a><a href="expense-tracker.html">Ausgaben</a><span class="spacer"></span><a class="btn primary" href="../app/index.html">App öffnen</a></div></div>
+<div class="wrap">
+<span class="badge b-success">Kostenloses Tool</span>
+<h1 style="margin-top:.4em">Kündigungsfrist-Rechner</h1>
+<p>Bis wann muss die Kündigung beim Anbieter sein? Gib Vertragsbeginn, Mindestlaufzeit, Verlängerung und Kündigungsfrist ein. Der Rechner zeigt das nächste Laufzeitende und den letzten Tag, an dem die Kündigung ankommen muss.</p>
+<div class="box bordered">
+  <div class="grid g3">
+    <label>Vertragsbeginn<input id="start" type="date" value="2025-03-01"></label>
+    <label>Mindestlaufzeit (Monate)<input id="term" type="number" value="24"></label>
+    <label>Verlängerung danach (Monate)<input id="renew" type="number" value="12"></label>
+    <label>Kündigungsfrist<input id="nval" type="number" value="3"></label>
+    <label>Einheit<select id="nunit"><option value="m">Monate</option><option value="w">Wochen</option><option value="d">Tage</option></select></label>
+    <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="new" style="width:auto"> Verbrauchervertrag ab 01.03.2022</label>
+  </div>
+  <div class="grid g3" id="out"></div>
+  <div id="hint" class="note" hidden></div>
+</div>
+<h2>Was seit März 2022 gilt</h2>
+<p>Für viele Verträge zwischen Unternehmen und Verbrauchern, die ab dem 1. März 2022 geschlossen wurden (zum Beispiel Handy, Fitnessstudio, Streaming), gilt nach dem Gesetz für faire Verbraucherverträge: Nach der Mindestlaufzeit verlängert sich der Vertrag nur noch auf unbestimmte Zeit und ist dann jederzeit mit höchstens einem Monat Frist kündbar. Ausnahmen gibt es, zum Beispiel bei manchen Versicherungen. Setz den Haken, wenn das auf deinen Vertrag zutrifft. Im Zweifel steht die Regel in deinen Vertragsbedingungen.</p>
+<table><thead><tr><th>Weg</th><th>Gut für</th><th>Grenze</th></tr></thead><tbody>
+<tr><td>Kalendereintrag von Hand</td><td>ein Vertrag</td><td>Fristen falsch gerechnet, Verlängerung vergessen</td></tr>
+<tr><td>Dieser Rechner</td><td>schnelle Antwort für einen Vertrag</td><td>erinnert dich nicht</td></tr>
+<tr><td>NEXUS LIFE</td><td>alle Verträge und Abos, Fixkosten pro Jahr, automatische Erinnerung vor jeder Frist</td><td>Daten einmal eintragen</td></tr>
+</tbody></table>
+<div class="box bordered" style="margin-top:24px">
+  <span class="badge b-info">Nie wieder eine Frist verpassen</span>
+  <p class="titlelg">NEXUS LIFE: Verträge & Abos mit Erinnerung</p>
+  <p class="small" style="margin:0">Alle Verträge an einem Ort, Fixkosten pro Jahr, und eine Aufgabe 30 Tage vor jeder Kündigungsfrist. Vertragstext einfügen, NEXUS erkennt Laufzeit und Frist.</p>
+  <a class="btn primary" href="../app/index.html#/contracts">Verträge öffnen</a>
+</div>
+<p class="caption" style="margin-top:20px">Alle Rechnungen laufen in deinem Browser. Es werden keine Daten gesendet. Keine Rechtsberatung.</p>
+</div>
+<script>
+const $=id=>document.getElementById(id),n=v=>Number(String(v).replace(',','.'))||0,eur=v=>v.toLocaleString('de-DE',{style:'currency',currency:'EUR'}),tile=(k,v,c='t-blue')=>`<div class="tile ${c}"><span class="xs">${k.toUpperCase()}</span><span class="titlexl">${v}</span></div>`;
+const P=s=>new Date(s+'T00:00:00'),I=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),fd=d=>d.toLocaleDateString('de-DE');
+const addM=(d,m)=>{const x=new Date(d),day=x.getDate();x.setDate(1);x.setMonth(x.getMonth()+m);x.setDate(Math.min(day,new Date(x.getFullYear(),x.getMonth()+1,0).getDate()));return x};
+function noticeBack(end,v,u){const d=new Date(end);if(u==='m')return addM(d,-v);d.setDate(d.getDate()-(u==='w'?7*v:v));return d}
+function plan(start,term,renew,v,u,isNew,today){let end=addM(start,term);
+ if(isNew&&noticeBack(end,v,u)<today){const e=addM(today,1);return {end:e>end?e:end,deadline:new Date(today),open:true}}
+ while(noticeBack(end,v,u)<today)end=addM(end,renew||12);return {end,deadline:noticeBack(end,v,u)}}
+window.plan=plan;
+function calc(){if(!$('start').value)return;const t=P(I(new Date())),r=plan(P($('start').value),n($('term').value),n($('renew').value),n($('nval').value),$('nunit').value,$('new').checked,t);
+ const left=Math.round((r.deadline-t)/864e5);
+ $('out').innerHTML=tile('Laufzeitende',fd(r.end))+tile('Kündigung muss ankommen bis',r.open?'jederzeit':fd(r.deadline),left<=14?'t-yellow':'t-green')+tile('Verbleibend',r.open?'1 Monat Frist':left+' Tage','t-purple');
+ const h=$('hint');h.hidden=!r.open;h.textContent=r.open?'Mindestlaufzeit ist vorbei: Kündigung jederzeit mit höchstens einem Monat Frist. Wenn du heute kündigst, endet der Vertrag spätestens am '+fd(r.end)+'.':'';}
+document.querySelectorAll('input,select').forEach(i=>i.addEventListener('input',calc));calc();
+</script>
+</body>
+</html>
