@@ -1,0 +1,500 @@
+/* NEXUS – Phase 1: läuft lokal im Browser, alle Daten in localStorage (kein Server, keine Zahlungen). */
+'use strict';
+const LS = 'nexus.v1';
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Math.random().toString(36).slice(2, 9);
+const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+const today = () => iso(new Date());
+const parseD = s => s ? new Date(s + 'T00:00:00') : null;
+const addDays = (s, n) => { const d = parseD(s); d.setDate(d.getDate() + n); return iso(d); };
+const addMonths = (s, n) => { const d = parseD(s); const day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + n); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return iso(d); };
+const daysUntil = s => s ? Math.round((parseD(s) - parseD(today())) / 864e5) : null;
+const eur = n => (Number(n) || 0).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+const num = v => Number(String(v ?? '').replace(',', '.')) || 0;
+const f1 = v => (Number(v) || 0).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const fmtD = s => s ? parseD(s).toLocaleDateString('de-DE') : '';
+const dueP = s => { const d = daysUntil(s); if (d === null) return ''; const c = d < 0 ? 'p-red' : d <= 14 ? 'p-amber' : 'p-green'; return `<span class="pill ${c}">${d < 0 ? 'seit ' + -d + ' T' : d === 0 ? 'heute' : 'in ' + d + ' T'}</span>`; };
+
+/* ---------- Pläne, Erweiterungen, Branchen ---------- */
+const PLANS = {
+  free: { n: 'Free', p: '0 €', business: false },
+  premium: { n: 'Consumer Premium', p: '4,99–14,99 €/Monat', business: false },
+  pro: { n: 'Business Pro', p: '39–199 €/Monat', business: true },
+  enterprise: { n: 'Business Enterprise', p: 'ab 299 €/Monat', business: true },
+};
+const EXT = [
+  { id: 'finance_ai', n: 'Advanced Finance AI', buyer: 'Privatpersonen und Unternehmen', price: '3,99 €/Monat', d: 'Ausgaben nach Kategorien, Monatsvergleich und Prognose für das Monatsende.', unlock: ['forecast'] },
+  { id: 'realestate', n: 'Real Estate Manager', buyer: 'Vermieter', price: '9,99 €/Monat', d: 'Objekte, Mieter, Sollmiete und Zahlungseingang, offene Mieten auf einen Blick.', unlock: ['properties'] },
+  { id: 'petpro', n: 'Pet Care Pro', buyer: 'Haustierbesitzer', price: '1,99 €/Monat', d: 'Impf- und Tierarzterinnerungen automatisch als Aufgabe.', unlock: ['rule:vaccineDue'] },
+  { id: 'scheduler', n: 'Employee Scheduler', buyer: 'Unternehmen', price: '14,99 €/Monat', d: 'Wochen-Schichtplan mit Stunden, Kosten und Überstundenwarnung.', unlock: ['shifts'] },
+  { id: 'invoice_auto', n: 'Invoice Automation', buyer: 'Selbstständige', price: '7,99 €/Monat', d: 'Angebot → Rechnung mit einem Klick, Mahnaufgaben bei überfälligen Rechnungen.', unlock: ['rule:invoiceOverdue', 'convert'] },
+  { id: 'travel', n: 'Travel Assistant', buyer: 'Reisende', price: '2,99 € einmalig', d: 'Packliste nach Reisedauer und Reiseart, Budget-Ampel je Reise.', unlock: ['packing'] },
+  { id: 'inv_intel', n: 'Inventory Intelligence', buyer: 'Händler', price: '9,99 €/Monat', d: 'Bestellvorschläge: was, wie viel und bei wem, mit Bestellwert.', unlock: ['reorder'] },
+];
+const INDUSTRY = {
+  handwerk: { n: 'Handwerk (z. B. SHK, Elektro, Maler)', services: [['Arbeitsstunde Geselle', 58, 34, 'Std'], ['Arbeitsstunde Meister', 72, 42, 'Std'], ['Anfahrt pauschal', 35, 12, 'Stk'], ['Kleinmaterial pauschal', 18, 9, 'Stk']] },
+  immobilien: { n: 'Immobilienverwaltung', services: [['Verwaltung je Einheit', 28, 11, 'Monat'], ['Nebenkostenabrechnung', 45, 18, 'Stk'], ['Objektbegehung', 85, 40, 'Stk']] },
+  reinigung: { n: 'Gebäudereinigung', services: [['Unterhaltsreinigung', 1.9, 1.2, 'm²'], ['Glasreinigung', 3.5, 1.8, 'm²'], ['Grundreinigung', 4.2, 2.6, 'm²']] },
+  agentur: { n: 'Agentur', services: [['Beratung', 110, 45, 'Std'], ['Design', 90, 40, 'Std'], ['Betreuung monatlich', 490, 210, 'Monat']] },
+  handel: { n: 'Einzelhandel', services: [['Lieferung', 9.9, 6, 'Stk'], ['Montage', 49, 25, 'Std']] },
+  selbst: { n: 'Selbstständige / Freelancer', services: [['Stundensatz', 75, 0, 'Std'], ['Tagessatz', 560, 0, 'Tag']] },
+};
+
+/* ---------- Module (generische Listen) ---------- */
+const sel = (...o) => ({ type: 'select', options: o });
+const M = {
+  tx: { area: 'LIFE', t: 'Finanzen', f: { date: ['Datum', 'date'], desc: ['Beschreibung'], amount: ['Betrag €', 'number'], kind: ['Art', sel('Ausgabe', 'Einnahme')], cat: ['Kategorie', sel('Wohnen', 'Lebensmittel', 'Mobilität', 'Versicherung', 'Freizeit', 'Abos', 'Gesundheit', 'Gehalt', 'Sonstiges')] },
+    cols: r => [fmtD(r.date), esc(r.desc), `<span class="${r.kind === 'Einnahme' ? 'pill p-green' : ''}">${eur(r.kind === 'Einnahme' ? r.amount : -r.amount)}</span>`, esc(r.cat)], h: ['Datum', 'Beschreibung', 'Betrag', 'Kategorie'], sort: 'date' },
+  contracts: { area: 'LIFE', t: 'Verträge & Abos', f: { name: ['Vertrag'], provider: ['Anbieter'], cost: ['Kosten €', 'number'], interval: ['Zahlweise', sel('monatlich', 'jährlich')], start: ['Beginn', 'date'], term: ['Mindestlaufzeit (Monate)', 'number'], renew: ['Verlängerung (Monate)', 'number'], notice: ['Kündigungsfrist (Tage)', 'number'] },
+    calc: r => { const c = contractDates(r); return c; },
+    cols: r => { const c = contractDates(r); return [esc(r.name), esc(r.provider), eur(r.cost) + ' ' + esc(r.interval || ''), eur(yearCost(r)), fmtD(c.end), fmtD(c.deadline) + ' ' + dueP(c.deadline)]; }, h: ['Vertrag', 'Anbieter', 'Kosten', 'pro Jahr', 'Laufzeitende', 'Kündigen bis'] },
+  home: { area: 'LIFE', t: 'Zuhause & Garantien', f: { name: ['Gegenstand'], room: ['Raum'], bought: ['Kaufdatum', 'date'], price: ['Preis €', 'number'], warranty: ['Garantie (Monate)', 'number'], maint: ['Wartung alle (Monate)', 'number'], last: ['Letzte Wartung', 'date'] },
+    cols: r => { const w = r.bought && r.warranty ? addMonths(r.bought, num(r.warranty)) : ''; const m = r.maint ? addMonths(r.last || r.bought || today(), num(r.maint)) : ''; return [esc(r.name), esc(r.room), eur(r.price), w ? fmtD(w) + ' ' + dueP(w) : '–', m ? fmtD(m) + ' ' + dueP(m) : '–']; }, h: ['Gegenstand', 'Raum', 'Preis', 'Garantie bis', 'Wartung fällig'] },
+  pets: { area: 'LIFE', t: 'Haustiere', f: { name: ['Name'], species: ['Tierart'], birthday: ['Geburtstag', 'date'], vet: ['Tierarzt'], food: ['Futter / Menge'], vaccine: ['Nächste Impfung'], vaccineDue: ['Impfung fällig', 'date'], emergency: ['Notfallinfo', 'textarea'] },
+    cols: r => [esc(r.name), esc(r.species), r.birthday ? Math.floor(-daysUntil(r.birthday) / 365.25) + ' J.' : '', esc(r.vet), esc(r.vaccine) + ' ' + (r.vaccineDue ? fmtD(r.vaccineDue) + ' ' + dueP(r.vaccineDue) : '')], h: ['Name', 'Art', 'Alter', 'Tierarzt', 'Impfung'] },
+  trips: { area: 'LIFE', t: 'Reisen', f: { dest: ['Ziel'], from: ['Von', 'date'], to: ['Bis', 'date'], kind: ['Reiseart', sel('Städtereise', 'Strand', 'Wandern', 'Geschäftsreise', 'Winter')], budget: ['Budget €', 'number'], spent: ['Ausgegeben €', 'number'], bookings: ['Buchungen / Bestätigungen', 'textarea'], packing: ['Packliste', 'textarea'] },
+    cols: r => { const p = num(r.budget) ? num(r.spent) / num(r.budget) : 0; return [esc(r.dest), fmtD(r.from) + '–' + fmtD(r.to), dueP(r.from), eur(r.spent) + ' / ' + eur(r.budget) + ` <span class="pill ${p > 1 ? 'p-red' : p > .85 ? 'p-amber' : 'p-green'}">${Math.round(p * 100)} %</span>`]; }, h: ['Ziel', 'Zeitraum', 'Start', 'Budget'] },
+  tasks: { area: 'LIFE', t: 'Termine & Aufgaben', f: { title: ['Aufgabe'], due: ['Fällig', 'date'], owner: ['Wer'], done: ['Erledigt', 'checkbox'], source: ['Quelle'] },
+    cols: r => [`<input type="checkbox" data-done="${r.id}" ${r.done ? 'checked' : ''}>`, r.done ? `<s>${esc(r.title)}</s>` : esc(r.title), r.due ? fmtD(r.due) + ' ' + (r.done ? '' : dueP(r.due)) : '', esc(r.owner), `<span class="muted">${esc(r.source)}</span>`], h: ['', 'Aufgabe', 'Fällig', 'Wer', 'Quelle'], sort: 'due' },
+  docs: { area: 'LIFE', t: 'Dokumente', f: { title: ['Titel'], type: ['Typ', sel('Vertrag', 'Rechnung', 'Garantie', 'Versicherung', 'Ausweis', 'Sonstiges')], date: ['Datum', 'date'], expiry: ['Gültig bis', 'date'], text: ['Inhalt (Text einfügen)', 'textarea'] },
+    cols: r => [esc(r.title), esc(r.type), fmtD(r.date), r.expiry ? fmtD(r.expiry) + ' ' + dueP(r.expiry) : '', `<button class="btn sm" data-extract="${r.id}">Fristen erkennen</button>`], h: ['Titel', 'Typ', 'Datum', 'Gültig bis', ''] },
+  goals: { area: 'LIFE', t: 'Ziele & Projekte', f: { title: ['Ziel'], area: ['Bereich', sel('Finanzen', 'Gesundheit', 'Beruf', 'Lernen', 'Familie', 'Projekt')], target: ['Zielwert', 'number'], current: ['Aktuell', 'number'], deadline: ['Bis', 'date'] },
+    cols: r => { const p = num(r.target) ? Math.min(100, Math.round(num(r.current) / num(r.target) * 100)) : 0; return [esc(r.title), esc(r.area), `<div style="background:#232835;border-radius:6px;height:8px;width:140px"><div style="background:var(--accent,#7c9cff);height:8px;border-radius:6px;width:${p}%"></div></div> ${p} %`, r.deadline ? fmtD(r.deadline) + ' ' + dueP(r.deadline) : '']; }, h: ['Ziel', 'Bereich', 'Fortschritt', 'Bis'] },
+  family: { area: 'LIFE', t: 'Familie', f: { name: ['Name'], role: ['Rolle'], birthday: ['Geburtstag', 'date'], phone: ['Telefon'] },
+    cols: r => { const nb = r.birthday ? nextBirthday(r.birthday) : ''; return [esc(r.name), esc(r.role), nb ? fmtD(nb) + ' ' + dueP(nb) : '', esc(r.phone), `${S.data.tasks.filter(t => t.owner === r.name && !t.done).length} offen`]; }, h: ['Name', 'Rolle', 'Nächster Geburtstag', 'Telefon', 'Aufgaben'] },
+  properties: { area: 'LIFE', t: 'Immobilien & Mieter', ext: 'realestate', f: { object: ['Objekt / Einheit'], tenant: ['Mieter'], rent: ['Sollmiete €', 'number'], dueDay: ['Fällig am (Tag)', 'number'], paidUntil: ['Bezahlt bis (Monat)', 'month'], deposit: ['Kaution €', 'number'] },
+    cols: r => { const open = monthsOpen(r.paidUntil); return [esc(r.object), esc(r.tenant), eur(r.rent), open > 0 ? `<span class="pill p-red">${open} Monat(e) offen = ${eur(open * num(r.rent))}</span>` : '<span class="pill p-green">aktuell</span>', eur(r.deposit)]; }, h: ['Objekt', 'Mieter', 'Miete', 'Status', 'Kaution'] },
+  customers: { area: 'BUSINESS', t: 'Kunden (CRM)', f: { name: ['Name'], company: ['Firma'], email: ['E-Mail'], phone: ['Telefon'], city: ['Ort'], notes: ['Notizen / Historie', 'textarea'] },
+    cols: r => { const o = S.data.orders.filter(x => x.customer === r.name); return [esc(r.name), esc(r.company), esc(r.email), esc(r.city), o.length + ' Aufträge · ' + eur(o.reduce((a, x) => a + num(x.value), 0))]; }, h: ['Name', 'Firma', 'E-Mail', 'Ort', 'Umsatz'] },
+  orders: { area: 'BUSINESS', t: 'Aufträge & Projekte', f: { title: ['Auftrag'], customer: ['Kunde', 'ref:customers'], status: ['Status', sel('Anfrage', 'Angebot', 'Auftrag', 'In Arbeit', 'Abgeschlossen', 'Verloren')], service: ['Leistung', 'ref:services'], date: ['Datum', 'date'], value: ['Auftragswert €', 'number'], cost: ['Kosten €', 'number'] },
+    cols: r => { const m = margin(r); return [esc(r.title), esc(r.customer), `<span class="pill ${{ Abgeschlossen: 'p-green', Verloren: 'p-gray', Anfrage: 'p-blue' }[r.status] || 'p-amber'}">${esc(r.status)}</span>`, eur(r.value), `<span class="pill ${m.pct < S.settings.minMargin ? 'p-red' : 'p-green'}">${m.pct.toFixed(0)} %</span>`]; }, h: ['Auftrag', 'Kunde', 'Status', 'Wert', 'Marge'], sort: 'date' },
+  services: { area: 'BUSINESS', t: 'Leistungen & Preise', f: { name: ['Leistung'], price: ['Preis €', 'number'], cost: ['Kosten €', 'number'], unit: ['Einheit'] },
+    cols: r => { const p = num(r.price) ? (num(r.price) - num(r.cost)) / num(r.price) * 100 : 0; return [esc(r.name), eur(r.price) + ' / ' + esc(r.unit), eur(r.cost), `<span class="pill ${p < S.settings.minMargin ? 'p-red' : 'p-green'}">${p.toFixed(0)} %</span>`]; }, h: ['Leistung', 'Preis', 'Kosten', 'Marge'] },
+  employees: { area: 'BUSINESS', t: 'Mitarbeiter', f: { name: ['Name'], role: ['Rolle'], rate: ['Stundenlohn €', 'number'], maxHours: ['Max. Std/Woche', 'number'] },
+    cols: r => [esc(r.name), esc(r.role), eur(r.rate), esc(r.maxHours)], h: ['Name', 'Rolle', 'Lohn/Std', 'Max/Woche'] },
+  stock: { area: 'BUSINESS', t: 'Material & Lager', f: { sku: ['Artikelnr.'], name: ['Artikel'], qty: ['Bestand', 'number'], reorder: ['Meldebestand', 'number'], target: ['Zielbestand', 'number'], unitCost: ['EK je Stück €', 'number'], supplier: ['Lieferant'] },
+    cols: r => [esc(r.sku), esc(r.name), `<span class="pill ${num(r.qty) <= num(r.reorder) ? 'p-red' : 'p-green'}">${esc(r.qty)}</span>`, esc(r.reorder), eur(num(r.qty) * num(r.unitCost)), esc(r.supplier)], h: ['Nr.', 'Artikel', 'Bestand', 'Meldebestand', 'Lagerwert', 'Lieferant'] },
+  partners: { area: 'PARTNERS', t: 'Partner', f: { name: ['Partner'], channel: ['Kanal', sel('YouTube', 'Blog', 'Newsletter', 'Agentur', 'Reseller', 'Entwickler', 'Sonstiges')], code: ['Partnercode'], rate: ['Provision %', 'number'], discount: ['Rabattcode'], discountPct: ['Rabatt %', 'number'], whitelabel: ['White-Label erlaubt', 'checkbox'] },
+    cols: r => { const c = S.data.conversions.filter(x => x.code === r.code); const rev = c.reduce((a, x) => a + num(x.amount), 0); return [esc(r.name), esc(r.channel), `<code>${esc(r.code)}</code>`, esc(r.rate) + ' %', c.length + ' · ' + eur(rev), eur(rev * num(r.rate) / 100), r.whitelabel ? '<span class="pill p-blue">White-Label</span>' : '']; }, h: ['Partner', 'Kanal', 'Code', 'Provision', 'Verkäufe', 'Verdient', ''] },
+  conversions: { area: 'PARTNERS', t: 'Partner-Verkäufe', f: { date: ['Datum', 'date'], code: ['Partnercode', 'ref:partners:code'], product: ['Produkt'], amount: ['Nettobetrag €', 'number'], note: ['Beleg / Notiz'] },
+    cols: r => { const p = S.data.partners.find(x => x.code === r.code); return [fmtD(r.date), `<code>${esc(r.code)}</code>`, esc(r.product), eur(r.amount), eur(num(r.amount) * num(p?.rate) / 100), esc(r.note)]; }, h: ['Datum', 'Code', 'Produkt', 'Netto', 'Provision', 'Beleg'], sort: 'date' },
+};
+const AREAS = [
+  ['ÜBERSICHT', 'blue', [['dashboard', 'Dashboard'], ['inbox', 'Posteingang (KI-Backoffice)']]],
+  ['NEXUS LIFE', 'blue', [['tx', 0], ['forecast', 'Finanz-Prognose'], ['contracts', 0], ['home', 0], ['properties', 0], ['pets', 0], ['trips', 0], ['tasks', 0], ['docs', 0], ['goals', 0], ['family', 0]]],
+  ['NEXUS BUSINESS', 'green', [['customers', 0], ['orders', 0], ['invoices', 'Angebote & Rechnungen'], ['services', 0], ['employees', 0], ['shifts', 'Schichtplan'], ['stock', 0], ['reorder', 'Bestellvorschläge'], ['profit', 'Gewinnanalyse'], ['industry', 'Branchenvorlagen']]],
+  ['NEXUS MARKET', 'purple', [['market', 'Erweiterungen'], ['develop', 'Für Entwickler']]],
+  ['NEXUS PARTNERS', 'yellow', [['partners', 0], ['conversions', 0], ['links', 'Links & White-Label']]],
+  ['PLATTFORM', 'gray', [['automation', 'NEXUS Automation'], ['agents', 'NEXUS AI Agents'], ['id', 'NEXUS ID & Lizenzen'], ['settings', 'Einstellungen & Teilen']]],
+];
+const LOCK = { forecast: 'finance_ai', properties: 'realestate', shifts: 'scheduler', reorder: 'inv_intel' };
+
+/* ---------- Zustand ---------- */
+let S = load();
+function blank() {
+  const data = {}; Object.keys(M).forEach(k => data[k] = []); data.invoices = []; data.shifts = {}; data.inbox = [];
+  return { v: 1, data, custom: {}, ext: [], plan: 'free', user: { name: '', email: '' }, brand: { name: 'NEXUS', sub: 'One platform.', accent: '#7c9cff' }, rules: defaultRules(), agents: defaultAgents(), settings: { minMargin: 20, footer: false, apiKey: '', model: 'claude-haiku-5-5' }, ref: uid().toUpperCase(), demo: false };
+}
+function load() { try { const s = JSON.parse(localStorage.getItem(LS)); if (s && s.v === 1) { const b = blank(); for (const k in b.data) s.data[k] ??= b.data[k]; return Object.assign(b, s); } } catch (e) { } return blank(); }
+function save() { localStorage.setItem(LS, JSON.stringify(S)); }
+function has(ext) { return S.ext.includes(ext); }
+function defaultRules() {
+  return [
+    { id: 'r1', trigger: 'contractDeadline', days: 30, on: true },
+    { id: 'r2', trigger: 'warrantyEnd', days: 30, on: true },
+    { id: 'r3', trigger: 'maintDue', days: 14, on: true },
+    { id: 'r4', trigger: 'vaccineDue', days: 21, on: true },
+    { id: 'r5', trigger: 'invoiceOverdue', days: 0, on: true },
+    { id: 'r6', trigger: 'stockLow', days: 0, on: true },
+    { id: 'r7', trigger: 'tripStart', days: 7, on: true },
+    { id: 'r8', trigger: 'docExpiry', days: 60, on: true },
+    { id: 'r9', trigger: 'rentOpen', days: 0, on: true },
+  ];
+}
+function defaultAgents() {
+  return [
+    { id: 'a1', name: 'Fristen-Agent', goal: 'Verträge, Garantien, Dokumente und Impfungen prüfen und Aufgaben anlegen.', rules: ['r1', 'r2', 'r4', 'r8'], llm: false },
+    { id: 'a2', name: 'Backoffice-Agent', goal: 'Posteingang sortieren: Anfragen → Auftrag, Rechnungen → Dokument, Termine → Aufgabe.', rules: [], inbox: true, llm: false },
+    { id: 'a3', name: 'Finanz-Agent', goal: 'Überfällige Rechnungen, offene Mieten und Lager unter Meldebestand melden.', rules: ['r5', 'r6', 'r9'], llm: false },
+    { id: 'a4', name: 'Reise-Agent', goal: 'Vor jeder Reise Packliste und Erinnerung anlegen.', rules: ['r7'], packing: true, llm: false },
+  ];
+}
+const TRIG = {
+  contractDeadline: { n: 'Kündigungsfrist eines Vertrags', items: d => S.data.contracts.map(r => ({ id: r.id, date: contractDates(r).deadline, t: `Kündigen oder behalten: ${r.name} (${r.provider || ''})` })) },
+  warrantyEnd: { n: 'Garantieende', items: () => S.data.home.filter(r => r.bought && r.warranty).map(r => ({ id: r.id, date: addMonths(r.bought, num(r.warranty)), t: `Garantie läuft ab: ${r.name} – Mängel jetzt melden` })) },
+  maintDue: { n: 'Wartung fällig', items: () => S.data.home.filter(r => r.maint).map(r => ({ id: r.id + (r.last || ''), date: addMonths(r.last || r.bought || today(), num(r.maint)), t: `Wartung: ${r.name}` })) },
+  vaccineDue: { n: 'Impfung Haustier', ext: 'petpro', items: () => S.data.pets.filter(r => r.vaccineDue).map(r => ({ id: r.id + r.vaccineDue, date: r.vaccineDue, t: `Impfung ${r.vaccine || ''} für ${r.name} – Termin bei ${r.vet || 'Tierarzt'}` })) },
+  invoiceOverdue: { n: 'Rechnung überfällig', ext: 'invoice_auto', items: () => S.data.invoices.filter(i => i.type === 'Rechnung' && i.status === 'offen').map(i => ({ id: i.id, date: i.due, t: `Zahlungserinnerung: ${i.no} an ${i.customer} (${eur(invTotal(i).gross)})` })) },
+  stockLow: { n: 'Lager unter Meldebestand', items: () => S.data.stock.filter(r => num(r.qty) <= num(r.reorder)).map(r => ({ id: r.id + r.qty, date: today(), t: `Nachbestellen: ${r.name} (Bestand ${r.qty}) bei ${r.supplier || 'Lieferant'}` })) },
+  tripStart: { n: 'Reisebeginn', items: () => S.data.trips.filter(r => r.from).map(r => ({ id: r.id, date: r.from, t: `Reise nach ${r.dest}: Dokumente, Packliste, Check-in` })) },
+  docExpiry: { n: 'Dokument läuft ab', items: () => S.data.docs.filter(r => r.expiry).map(r => ({ id: r.id, date: r.expiry, t: `${r.type || 'Dokument'} läuft ab: ${r.title}` })) },
+  rentOpen: { n: 'Miete offen', ext: 'realestate', items: () => S.data.properties.filter(r => monthsOpen(r.paidUntil) > 0).map(r => ({ id: r.id + r.paidUntil, date: today(), t: `Miete offen: ${r.tenant} (${r.object}) – ${monthsOpen(r.paidUntil)} Monat(e)` })) },
+};
+
+/* ---------- Berechnungen ---------- */
+function contractDates(r) {
+  if (!r.start) return {}; let end = addMonths(r.start, num(r.term) || 12); const renew = num(r.renew) || 12;
+  while (daysUntil(end) < 0) end = addMonths(end, renew);
+  let deadline = addDays(end, -(num(r.notice) || 0));
+  if (daysUntil(deadline) < 0) { end = addMonths(end, renew); deadline = addDays(end, -(num(r.notice) || 0)); }
+  return { end, deadline };
+}
+function yearCost(r) { return num(r.cost) * (r.interval === 'jährlich' ? 1 : 12); }
+function nextBirthday(b) { const d = parseD(b), t = parseD(today()); let n = new Date(t.getFullYear(), d.getMonth(), d.getDate()); if (n < t) n = new Date(t.getFullYear() + 1, d.getMonth(), d.getDate()); return iso(n); }
+function monthsOpen(paidUntil) { if (!paidUntil) return 0; const [y, m] = paidUntil.split('-').map(Number); const t = new Date(); return Math.max(0, (t.getFullYear() - y) * 12 + (t.getMonth() + 1 - m)); }
+function margin(o) { const v = num(o.value), c = num(o.cost); return { abs: v - c, pct: v ? (v - c) / v * 100 : 0 }; }
+function invTotal(i) { const net = i.items.reduce((a, x) => a + num(x.qty) * num(x.price), 0); const cost = i.items.reduce((a, x) => a + num(x.qty) * num(x.cost), 0); const vat = net * num(i.vat) / 100; return { net, vat, gross: net + vat, cost }; }
+
+/* ---------- Automation ---------- */
+function runRules(ids) {
+  let made = 0;
+  for (const r of S.rules) {
+    if (!r.on || (ids && !ids.includes(r.id))) continue; const T = TRIG[r.trigger]; if (!T || (T.ext && !has(T.ext))) continue;
+    for (const it of T.items()) {
+      if (!it.date || daysUntil(it.date) > num(r.days)) continue;
+      const key = r.trigger + ':' + it.id;
+      if (S.data.tasks.some(t => t.key === key)) continue;
+      S.data.tasks.push({ id: uid(), key, title: it.t, due: it.date < today() ? today() : it.date, owner: S.user.name || '', done: false, source: 'Automation: ' + T.n });
+      made++;
+    }
+  }
+  save(); return made;
+}
+
+/* ---------- Texterkennung (Regeln; KI optional) ---------- */
+const DE_DATE = /(\d{1,2})\.(\d{1,2})\.(\d{2,4})/g;
+function toIso(d, m, y) { y = +y < 100 ? 2000 + +y : +y; return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; }
+function extractContract(text) {
+  const t = text.replace(/\s+/g, ' '); const out = {};
+  const am = t.match(/(\d{1,5}(?:[.,]\d{2})?)\s?(?:€|EUR)/i); if (am) out.cost = num(am[1].replace('.', '').replace(',', '.')) || num(am[1]);
+  if (/jährlich|pro jahr|jahresbeitrag/i.test(t)) out.interval = 'jährlich'; else if (/monatlich|pro monat|mtl\./i.test(t)) out.interval = 'monatlich';
+  const term = t.match(/(?:mindest)?laufzeit[^.\d]{0,30}(\d{1,2})\s*monat/i); if (term) out.term = +term[1];
+  const ren = t.match(/verlängert sich[^.\d]{0,40}(\d{1,2})\s*monat/i); if (ren) out.renew = +ren[1];
+  const n = t.match(/kündigungsfrist[^.\d]{0,30}(\d{1,2})\s*(tag|woche|monat)/i);
+  if (n) out.notice = +n[1] * ({ tag: 1, woche: 7, monat: 30 }[n[2].toLowerCase()]);
+  const st = t.match(/(?:beginn|ab dem|startet am|vertragsbeginn)[^\d]{0,20}(\d{1,2})\.(\d{1,2})\.(\d{2,4})/i); if (st) out.start = toIso(st[1], st[2], st[3]);
+  else { const all = [...t.matchAll(DE_DATE)]; if (all[0]) out.start = toIso(all[0][1], all[0][2], all[0][3]); }
+  const prov = t.match(/(?:[Aa]nbieter|[Zz]wischen|[Vv]on der|[Vv]on)\s+([A-ZÄÖÜ][\w&.\- ]{2,30}?)(?:\s+(?:GmbH|AG|SE|KG|UG))?\b/); if (prov) out.provider = prov[1].trim();
+  return out;
+}
+function classify(text) {
+  const t = text.toLowerCase();
+  const amount = (text.match(/(\d{1,6}(?:[.,]\d{2})?)\s?(?:€|eur)/i) || [])[1];
+  const dates = [...text.matchAll(DE_DATE)].map(m => toIso(m[1], m[2], m[3]));
+  const email = (text.match(/[\w.+-]+@[\w-]+\.[\w.]+/) || [])[0] || '';
+  const name = (text.match(/(?:grüße|gruß|mfg|viele grüße)[,\s]+([A-ZÄÖÜ][\wäöüß]+(?:\s[A-ZÄÖÜ][\wäöüß]+)?)/i) || [])[1] || '';
+  let type = 'Sonstiges';
+  if (/rechnung|invoice|zahlbar|fällig bis|betrag/.test(t)) type = 'Rechnung';
+  if (/anfrage|angebot|kostenvoranschlag|könnten sie|bitte um ein angebot|preis für/.test(t)) type = 'Anfrage';
+  if (/termin|treffen|besichtigung|uhr\b|meeting/.test(t) && type === 'Sonstiges') type = 'Termin';
+  if (/vertrag|kündigungsfrist|laufzeit/.test(t)) type = 'Vertrag';
+  return { type, amount: amount ? num(amount.replace('.', '').replace(',', '.')) || num(amount) : 0, dates, email, name };
+}
+async function askLLM(prompt) {
+  if (!S.settings.apiKey) throw new Error('Kein API-Schlüssel hinterlegt (Einstellungen).');
+  const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': S.settings.apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model: S.settings.model, max_tokens: 800, messages: [{ role: 'user', content: prompt }] }) });
+  const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || r.status); return j.content.map(c => c.text || '').join('');
+}
+
+/* ---------- UI-Helfer ---------- */
+function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => t.hidden = true, 2600); }
+function modal(html) { $('#modalBox').innerHTML = html; $('#modal').hidden = false; }
+function closeModal() { $('#modal').hidden = true; }
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+function fieldInput(k, def, val) {
+  const [label, type = 'text'] = def; const v = val ?? '';
+  const full = type === 'textarea' ? ' full' : '';
+  if (typeof type === 'object') return `<label>${label}<select name="${k}">${type.options.map(o => `<option ${o === v ? 'selected' : ''}>${o}</option>`).join('')}</select></label>`;
+  if (type.startsWith('ref:')) { const [, mod, prop = 'name'] = type.split(':'); return `<label>${label}<input name="${k}" list="dl_${k}" value="${esc(v)}"><datalist id="dl_${k}">${(S.data[mod] || []).map(x => `<option value="${esc(x[prop])}">`).join('')}</datalist></label>`; }
+  if (type === 'textarea') return `<label class="${full}">${label}<textarea name="${k}" rows="4">${esc(v)}</textarea></label>`;
+  if (type === 'checkbox') return `<label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="${k}" style="width:auto" ${v ? 'checked' : ''}>${label}</label>`;
+  return `<label>${label}<input name="${k}" type="${type}" value="${esc(v)}" ${type === 'number' ? 'step="any"' : ''}></label>`;
+}
+function readForm(form, fields) { const o = {}; for (const k in fields) { const el = form.elements[k]; if (!el) continue; o[k] = el.type === 'checkbox' ? el.checked : el.value; } return o; }
+function editRow(mod, id, preset) {
+  const def = modDef(mod); const row = id ? S.data[mod].find(x => x.id === id) : Object.assign({}, preset || {});
+  modal(`<h3>${id ? 'Bearbeiten' : 'Neu'}: ${esc(def.t)}</h3><form id="ef"><div class="fgrid">${Object.entries(def.f).map(([k, d]) => fieldInput(k, d, row[k])).join('')}</div>
+  <div class="toolbar" style="margin-top:14px"><button class="btn primary">Speichern</button>${id ? '<button type="button" class="btn danger" id="del">Löschen</button>' : ''}<button type="button" class="btn" onclick="closeModal()">Abbrechen</button></div></form>`);
+  $('#ef').onsubmit = e => { e.preventDefault(); const o = readForm(e.target, def.f); if (id) Object.assign(row, o); else S.data[mod].push(Object.assign({ id: uid() }, preset || {}, o)); save(); closeModal(); render(); toast('Gespeichert'); };
+  if (id) $('#del').onclick = () => { if (confirm('Wirklich löschen?')) { S.data[mod] = S.data[mod].filter(x => x.id !== id); save(); closeModal(); render(); } };
+}
+function modDef(mod) { return M[mod] || S.custom[mod]; }
+function lockedView(ext) { const e = EXT.find(x => x.id === ext); return `<div class="panel"><h3>🔒 ${esc(e.n)} nötig</h3><p class="muted">${esc(e.d)}</p><p>Diese Funktion kommt mit der Erweiterung aus NEXUS MARKET.</p><button class="btn primary" onclick="installExt('${ext}')">Erweiterung aktivieren (${esc(e.price)})</button> <a class="btn" href="#/market">Zum Market</a><p class="muted small" style="margin-top:10px">Phase 1: Aktivieren ist eine Demo ohne Zahlung.</p></div>`; }
+
+/* ---------- Ansichten ---------- */
+const V = {};
+function listView(mod) {
+  const def = modDef(mod); if (def.ext && !has(def.ext)) return lockedView(def.ext);
+  if (def.area === 'BUSINESS' && !PLANS[S.plan].business) return businessGate();
+  const q = ($('#search').value || '').toLowerCase();
+  let rows = S.data[mod].filter(r => !q || JSON.stringify(r).toLowerCase().includes(q));
+  if (def.sort) rows = rows.slice().sort((a, b) => String(b[def.sort] || '').localeCompare(String(a[def.sort] || '')));
+  if (mod === 'tasks') rows.sort((a, b) => (a.done - b.done) || String(a.due || '9').localeCompare(String(b.due || '9')));
+  const cols = def.cols || (r => Object.keys(def.f).slice(0, 5).map(k => esc(r[k])));
+  const head = def.h || Object.values(def.f).slice(0, 5).map(x => x[0]);
+  let extra = '';
+  if (mod === 'contracts') { const y = S.data.contracts.reduce((a, r) => a + yearCost(r), 0); extra = `<div class="cards"><div class="card"><div class="k">Fixkosten pro Jahr</div><div class="v">${eur(y)}</div><div class="s">${eur(y / 12)} pro Monat</div></div><div class="card"><div class="k">Fristen in 60 Tagen</div><div class="v">${S.data.contracts.filter(r => { const d = daysUntil(contractDates(r).deadline); return d !== null && d <= 60; }).length}</div></div></div><div class="toolbar"><button class="btn" id="fromText">Vertrag aus Text erkennen</button></div>`; }
+  if (mod === 'tx') { const mo = today().slice(0, 7); const m = S.data.tx.filter(r => (r.date || '').startsWith(mo)); const out = m.filter(r => r.kind !== 'Einnahme').reduce((a, r) => a + num(r.amount), 0), inc = m.filter(r => r.kind === 'Einnahme').reduce((a, r) => a + num(r.amount), 0); extra = `<div class="cards"><div class="card"><div class="k">Einnahmen ${mo}</div><div class="v">${eur(inc)}</div></div><div class="card"><div class="k">Ausgaben ${mo}</div><div class="v">${eur(out)}</div></div><div class="card"><div class="k">Saldo</div><div class="v">${eur(inc - out)}</div></div></div>`; }
+  if (mod === 'trips' && has('travel')) extra = `<div class="note" style="margin-bottom:12px">Travel Assistant aktiv: In jeder Reise erzeugt „Packliste“ eine Liste passend zu Dauer und Reiseart.</div>`;
+  if (mod === 'partners') extra = `<div class="note" style="margin-bottom:12px">Die Provision wird auf den <b>Nettobetrag</b> gerechnet, also ohne Umsatzsteuer. Verkäufe trägst du mit Beleg unter „Partner-Verkäufe“ ein. Erfundene Verkäufe zählen nicht.</div>`;
+  return `${extra}<div class="toolbar"><button class="btn primary" id="add">+ Neu</button><span class="muted small">${rows.length} Einträge</span></div>
+  <div class="panel" style="padding:0;overflow:auto"><table><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}<th></th></tr></thead><tbody>
+  ${rows.map(r => `<tr>${cols(r).map((c, n) => `<td data-l="${esc(head[n] || '')}">${c}</td>`).join('')}<td style="white-space:nowrap">${mod === 'trips' && has('travel') ? `<button class="btn sm" data-pack="${r.id}">Packliste</button> ` : ''}<button class="btn sm" data-edit="${r.id}">Bearbeiten</button></td></tr>`).join('') || `<tr><td colspan="${head.length + 1}" class="muted">Noch keine Einträge.</td></tr>`}
+  </tbody></table></div>`;
+}
+function businessGate() { return `<div class="panel"><h3>NEXUS BUSINESS</h3><p class="muted">Kunden, Aufträge, Angebote und Rechnungen, Schichten, Lager und Gewinnanalyse gibt es ab dem Tarif Business Pro.</p><button class="btn primary" onclick="setPlan('pro')">Business Pro aktivieren (Demo)</button> <a class="btn" href="#/id">Tarife ansehen</a></div>`; }
+window.setPlan = p => { S.plan = p; save(); render(); toast('Tarif: ' + PLANS[p].n); };
+window.installExt = id => { if (!has(id)) S.ext.push(id); save(); render(); toast('Aktiviert: ' + EXT.find(e => e.id === id).n); };
+window.closeModal = closeModal;
+
+V.dashboard = () => {
+  const up = [];
+  for (const [k, T] of Object.entries(TRIG)) { if (T.ext && !has(T.ext)) continue; for (const it of T.items()) { const d = daysUntil(it.date); if (d !== null && d <= 60) up.push({ ...it, d, k: T.n }); } }
+  up.sort((a, b) => a.d - b.d);
+  const open = S.data.tasks.filter(t => !t.done).sort((a, b) => String(a.due || '9').localeCompare(String(b.due || '9')));
+  const mo = today().slice(0, 7); const spend = S.data.tx.filter(r => (r.date || '').startsWith(mo) && r.kind !== 'Einnahme').reduce((a, r) => a + num(r.amount), 0);
+  const fix = S.data.contracts.reduce((a, r) => a + yearCost(r), 0) / 12;
+  const openInv = S.data.invoices.filter(i => i.type === 'Rechnung' && i.status === 'offen');
+  const low = S.data.stock.filter(r => num(r.qty) <= num(r.reorder)).length;
+  const pipe = S.data.orders.filter(o => ['Angebot', 'Auftrag', 'In Arbeit'].includes(o.status)).reduce((a, o) => a + num(o.value), 0);
+  return `${S.demo ? `<div class="note" style="margin-bottom:14px">Beispieldaten aktiv. <button class="btn sm" id="clearDemo">Beispieldaten löschen</button></div>` : (!Object.values(S.data).some(v => Array.isArray(v) && v.length) ? `<div class="panel"><h3>Willkommen bei ${esc(S.brand.name)}</h3><p class="muted">Leg los mit eigenen Daten oder schau dir die Plattform mit Beispieldaten an.</p><button class="btn primary" id="loadDemo">Beispieldaten laden</button></div>` : '')}
+  <div class="cards">
+    <div class="card"><div class="k">Offene Aufgaben</div><div class="v">${open.length}</div><div class="s">${open.filter(t => daysUntil(t.due) < 0).length} überfällig</div></div>
+    <div class="card"><div class="k">Fristen ≤ 60 Tage</div><div class="v">${up.length}</div><div class="s">Verträge, Garantien, Impfungen …</div></div>
+    <div class="card"><div class="k">Ausgaben ${mo}</div><div class="v">${eur(spend)}</div><div class="s">Fixkosten ${eur(fix)}/Monat</div></div>
+    ${PLANS[S.plan].business ? `<div class="card"><div class="k">Offene Rechnungen</div><div class="v">${eur(openInv.reduce((a, i) => a + invTotal(i).gross, 0))}</div><div class="s">${openInv.length} Rechnungen</div></div>
+    <div class="card"><div class="k">Pipeline</div><div class="v">${eur(pipe)}</div><div class="s">Angebote und laufende Aufträge</div></div>
+    <div class="card"><div class="k">Lager</div><div class="v">${low}</div><div class="s">Artikel unter Meldebestand</div></div>` : ''}
+  </div>
+  <div class="grid g2" style="gap:16px">
+    <div class="panel"><h3>Nächste Fristen</h3>${up.slice(0, 10).map(i => `<div style="display:flex;gap:8px;justify-content:space-between;padding:6px 0;border-bottom:1px solid #232835"><span>${esc(i.t)}<br><span class="muted small">${esc(i.k)} · ${fmtD(i.date)}</span></span>${dueP(i.date)}</div>`).join('') || '<p class="muted">Keine Fristen in den nächsten 60 Tagen.</p>'}</div>
+    <div class="panel"><h3>Aufgaben</h3>${open.slice(0, 10).map(t => `<label style="flex-direction:row;gap:8px;padding:6px 0;border-bottom:1px solid #232835;color:#e7e9ee"><input type="checkbox" data-done="${t.id}" style="width:auto"> <span style="flex:1">${esc(t.title)}<br><span class="muted small">${esc(t.source || '')}</span></span>${t.due ? dueP(t.due) : ''}</label>`).join('') || '<p class="muted">Alles erledigt.</p>'}
+    <div class="toolbar" style="margin-top:10px"><button class="btn" id="runAuto">Automationen jetzt ausführen</button></div></div>
+  </div>`;
+};
+V.forecast = () => {
+  if (!has('finance_ai')) return lockedView('finance_ai');
+  const mo = today().slice(0, 7); const d = new Date(); const dim = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); const day = d.getDate();
+  const cur = S.data.tx.filter(r => (r.date || '').startsWith(mo) && r.kind !== 'Einnahme');
+  const byCat = {}; cur.forEach(r => byCat[r.cat || 'Sonstiges'] = (byCat[r.cat || 'Sonstiges'] || 0) + num(r.amount));
+  const prev = iso(new Date(d.getFullYear(), d.getMonth() - 1, 1)).slice(0, 7);
+  const pCat = {}; S.data.tx.filter(r => (r.date || '').startsWith(prev) && r.kind !== 'Einnahme').forEach(r => pCat[r.cat || 'Sonstiges'] = (pCat[r.cat || 'Sonstiges'] || 0) + num(r.amount));
+  const total = Object.values(byCat).reduce((a, b) => a + b, 0);
+  const proj = total / day * dim; const max = Math.max(1, ...Object.values(byCat), ...Object.values(pCat));
+  return `<div class="cards"><div class="card"><div class="k">Bisher ${mo}</div><div class="v">${eur(total)}</div><div class="s">Tag ${day} von ${dim}</div></div><div class="card"><div class="k">Prognose Monatsende</div><div class="v">${eur(proj)}</div><div class="s">bei gleichem Tempo</div></div><div class="card"><div class="k">Vormonat</div><div class="v">${eur(Object.values(pCat).reduce((a, b) => a + b, 0))}</div></div></div>
+  <div class="panel"><h3>Kategorien: dieser Monat gegenüber Vormonat</h3>${[...new Set([...Object.keys(byCat), ...Object.keys(pCat)])].map(c => `<div style="margin:8px 0"><div class="small">${esc(c)} <span class="muted">${eur(byCat[c] || 0)} · Vormonat ${eur(pCat[c] || 0)}</span></div><div style="background:var(--accent,#7c9cff);height:8px;border-radius:4px;width:${(byCat[c] || 0) / max * 100}%"></div><div style="background:#3a4256;height:4px;border-radius:4px;margin-top:2px;width:${(pCat[c] || 0) / max * 100}%"></div></div>`).join('') || '<p class="muted">Noch keine Ausgaben in diesem oder dem letzten Monat.</p>'}</div>`;
+};
+V.invoices = () => {
+  if (!PLANS[S.plan].business) return businessGate();
+  return `<div class="toolbar"><button class="btn primary" data-newinv="Angebot">+ Angebot</button><button class="btn primary" data-newinv="Rechnung">+ Rechnung</button></div>
+  <div class="panel" style="padding:0;overflow:auto"><table><thead><tr><th>Nr.</th><th>Typ</th><th>Kunde</th><th>Datum</th><th>Brutto</th><th>Marge</th><th>Status</th><th></th></tr></thead><tbody>
+  ${S.data.invoices.slice().reverse().map(i => { const t = invTotal(i); const m = t.net ? (t.net - t.cost) / t.net * 100 : 0; const over = i.type === 'Rechnung' && i.status === 'offen' && daysUntil(i.due) < 0; return `<tr><td>${esc(i.no)}</td><td>${i.type}</td><td>${esc(i.customer)}</td><td>${fmtD(i.date)}</td><td>${eur(t.gross)}</td><td><span class="pill ${m < S.settings.minMargin ? 'p-red' : 'p-green'}">${m.toFixed(0)} %</span></td><td><span class="pill ${i.status === 'bezahlt' || i.status === 'angenommen' ? 'p-green' : over ? 'p-red' : 'p-amber'}">${over ? 'überfällig' : esc(i.status)}</span></td><td style="white-space:nowrap"><button class="btn sm" data-inv="${i.id}">Öffnen</button></td></tr>`; }).join('') || '<tr><td colspan="8" class="muted">Noch keine Angebote oder Rechnungen.</td></tr>'}</tbody></table></div>`;
+};
+function nextNo(type) { const y = today().slice(0, 4); const p = type === 'Angebot' ? 'AN' : 'RE'; const n = S.data.invoices.filter(i => i.type === type && i.no.startsWith(p + '-' + y)).length + 1; return `${p}-${y}-${String(n).padStart(3, '0')}`; }
+function invEditor(id, type) {
+  let i = id ? S.data.invoices.find(x => x.id === id) : { id: uid(), type, no: nextNo(type), customer: '', date: today(), due: addDays(today(), 14), vat: 19, items: [{ desc: '', qty: 1, price: 0, cost: 0 }], status: type === 'Angebot' ? 'offen' : 'offen', note: '' };
+  const draw = () => {
+    const t = invTotal(i); const cust = S.data.customers.find(c => c.name === i.customer) || {};
+    $('#view').innerHTML = `<div class="toolbar noprint"><a class="btn" href="#/invoices">← Zurück</a><button class="btn primary" id="isave">Speichern</button><button class="btn" onclick="window.print()">Drucken / PDF</button>
+    ${i.type === 'Angebot' ? `<button class="btn" id="iconv">${has('invoice_auto') ? 'In Rechnung umwandeln' : '🔒 In Rechnung umwandeln (Invoice Automation)'}</button>` : ''}
+    <select id="istatus" style="width:auto">${(i.type === 'Angebot' ? ['offen', 'angenommen', 'abgelehnt'] : ['offen', 'bezahlt', 'storniert']).map(s => `<option ${s === i.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
+    <button class="btn danger" id="idel">Löschen</button></div>
+    <div class="panel noprint"><div class="fgrid"><label>Kunde<input id="icust" list="dlc" value="${esc(i.customer)}"><datalist id="dlc">${S.data.customers.map(c => `<option value="${esc(c.name)}">`).join('')}</datalist></label><label>Nummer<input id="ino" value="${esc(i.no)}"></label><label>Datum<input type="date" id="idate" value="${i.date}"></label><label>${i.type === 'Angebot' ? 'Gültig bis' : 'Zahlbar bis'}<input type="date" id="idue" value="${i.due}"></label><label>USt %<input type="number" id="ivat" value="${i.vat}"></label><label>Leistung hinzufügen<select id="isvc"><option value="">– aus Leistungen –</option>${S.data.services.map(s => `<option value="${s.id}">${esc(s.name)} (${eur(s.price)}/${esc(s.unit)})</option>`).join('')}</select></label></div>
+    <table style="margin-top:12px"><thead><tr><th>Beschreibung</th><th>Menge</th><th>Preis €</th><th>Kosten €</th><th>Summe</th><th></th></tr></thead><tbody>${i.items.map((x, n) => `<tr><td><input data-it="${n}" data-f="desc" value="${esc(x.desc)}"></td><td><input data-it="${n}" data-f="qty" type="number" step="any" value="${x.qty}" style="width:80px"></td><td><input data-it="${n}" data-f="price" type="number" step="any" value="${x.price}" style="width:100px"></td><td><input data-it="${n}" data-f="cost" type="number" step="any" value="${x.cost}" style="width:100px"></td><td>${eur(num(x.qty) * num(x.price))}</td><td><button class="btn sm danger" data-rm="${n}">×</button></td></tr>`).join('')}</tbody></table>
+    <button class="btn sm" id="iadd">+ Position</button><p class="muted small">Kosten erscheinen nicht auf dem Beleg, sie dienen nur der Gewinnanalyse. Marge: <b>${t.net ? f1((t.net - t.cost) / t.net * 100) : 0} %</b> (${eur(t.net - t.cost)})</p></div>
+    <div class="inv-print"><div style="display:flex;justify-content:space-between"><div><b style="font-size:1.3rem">${esc(S.brand.name)}</b><br>${esc(S.user.name)}<br>${esc(S.user.email)}</div><div style="text-align:right"><b>${i.type} ${esc(i.no)}</b><br>Datum ${fmtD(i.date)}<br>${i.type === 'Angebot' ? 'gültig bis' : 'zahlbar bis'} ${fmtD(i.due)}</div></div>
+    <p style="margin-top:24px"><b>${esc(i.customer)}</b><br>${esc(cust.company || '')}<br>${esc(cust.city || '')}</p>
+    <table><thead><tr><th>Beschreibung</th><th>Menge</th><th>Einzelpreis</th><th>Summe</th></tr></thead><tbody>${i.items.filter(x => x.desc || num(x.price)).map(x => `<tr><td>${esc(x.desc)}</td><td>${x.qty}</td><td>${eur(x.price)}</td><td>${eur(num(x.qty) * num(x.price))}</td></tr>`).join('')}</tbody></table>
+    <p style="text-align:right">Netto ${eur(t.net)}<br>USt ${i.vat} % ${eur(t.vat)}<br><b>Gesamt ${eur(t.gross)}</b></p>${S.settings.footer ? `<p style="color:#888;font-size:.75rem;margin-top:30px">Erstellt mit ${esc(S.brand.name)}</p>` : ''}</div>`;
+    const sync = () => { i.customer = $('#icust').value; i.no = $('#ino').value; i.date = $('#idate').value; i.due = $('#idue').value; i.vat = num($('#ivat').value); i.status = $('#istatus').value; };
+    document.querySelectorAll('[data-it]').forEach(el => el.onchange = () => { sync(); i.items[el.dataset.it][el.dataset.f] = el.dataset.f === 'desc' ? el.value : num(el.value); draw(); });
+    ['icust', 'ino', 'idate', 'idue', 'ivat', 'istatus'].forEach(k => $('#' + k).onchange = () => { sync(); draw(); });
+    $('#iadd').onclick = () => { sync(); i.items.push({ desc: '', qty: 1, price: 0, cost: 0 }); draw(); };
+    document.querySelectorAll('[data-rm]').forEach(el => el.onclick = () => { sync(); i.items.splice(+el.dataset.rm, 1); draw(); });
+    $('#isvc').onchange = e => { const s = S.data.services.find(x => x.id === e.target.value); if (s) { sync(); i.items.push({ desc: s.name + ' (' + s.unit + ')', qty: 1, price: num(s.price), cost: num(s.cost) }); draw(); } };
+    $('#isave').onclick = () => { sync(); if (!S.data.invoices.includes(i)) S.data.invoices.push(i); save(); toast('Gespeichert'); };
+    $('#idel').onclick = () => { if (confirm('Löschen?')) { S.data.invoices = S.data.invoices.filter(x => x !== i); save(); location.hash = '#/invoices'; } };
+    if ($('#iconv')) $('#iconv').onclick = () => { if (!has('invoice_auto')) return installPrompt('invoice_auto'); sync(); i.status = 'angenommen'; if (!S.data.invoices.includes(i)) S.data.invoices.push(i); const r = { ...JSON.parse(JSON.stringify(i)), id: uid(), type: 'Rechnung', no: nextNo('Rechnung'), date: today(), due: addDays(today(), 14), status: 'offen' }; S.data.invoices.push(r); save(); invEditor(r.id); toast('Rechnung ' + r.no + ' erstellt'); };
+  };
+  $('#viewTitle').textContent = i.type + ' ' + i.no; draw();
+}
+function installPrompt(ext) { modal(lockedView(ext) + '<button class="btn" onclick="closeModal()">Schließen</button>'); }
+V.shifts = () => {
+  if (!PLANS[S.plan].business) return businessGate(); if (!has('scheduler')) return lockedView('scheduler');
+  const wk = V.shifts.week || mondayOf(today()); V.shifts.week = wk; const days = [...Array(7)].map((_, n) => addDays(wk, n));
+  const SH = { '': ['–', 0], F: ['Früh 6–14', 8], S: ['Spät 14–22', 8], N: ['Nacht 22–6', 8], T: ['Tag 9–17', 8], H: ['Halb 4 h', 4], U: ['Urlaub', 0], K: ['Krank', 0] };
+  const plan = S.data.shifts[wk] ||= {};
+  const rows = S.data.employees.map(e => { const h = days.reduce((a, d) => a + SH[plan[e.id + d] || ''][1], 0); const over = num(e.maxHours) && h > num(e.maxHours); return `<tr><td>${esc(e.name)}<br><span class="muted small">${esc(e.role)}</span></td>${days.map(d => `<td><select data-sh="${e.id + d}">${Object.entries(SH).map(([k, v]) => `<option value="${k}" ${plan[e.id + d] === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></td>`).join('')}<td><span class="pill ${over ? 'p-red' : 'p-green'}">${h} h</span></td><td>${eur(h * num(e.rate))}</td></tr>`; });
+  const cover = days.map(d => S.data.employees.filter(e => ['F', 'S', 'N', 'T', 'H'].includes(plan[e.id + d])).length);
+  return `<div class="toolbar"><button class="btn" id="wprev">← Woche</button><b>KW ab ${fmtD(wk)}</b><button class="btn" id="wnext">Woche →</button><button class="btn" id="wcopy">Vorwoche übernehmen</button><button class="btn" onclick="window.print()">Drucken</button></div>
+  <div class="panel shift" style="overflow:auto;padding:0"><table><thead><tr><th>Mitarbeiter</th>${days.map(d => `<th>${parseD(d).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' })}</th>`).join('')}<th>Std</th><th>Kosten</th></tr></thead><tbody>${rows.join('') || '<tr><td colspan="10" class="muted">Lege zuerst Mitarbeiter an.</td></tr>'}
+  <tr><td class="muted">Besetzt</td>${cover.map(c => `<td>${c}</td>`).join('')}<td></td><td><b>${eur(S.data.employees.reduce((a, e) => a + days.reduce((x, d) => x + SH[plan[e.id + d] || ''][1], 0) * num(e.rate), 0))}</b></td></tr></tbody></table></div>`;
+};
+function mondayOf(s) { const d = parseD(s); const w = (d.getDay() + 6) % 7; d.setDate(d.getDate() - w); return iso(d); }
+V.reorder = () => {
+  if (!PLANS[S.plan].business) return businessGate(); if (!has('inv_intel')) return lockedView('inv_intel');
+  const low = S.data.stock.filter(r => num(r.qty) <= num(r.reorder)).map(r => { const q = Math.max(0, (num(r.target) || num(r.reorder) * 2) - num(r.qty)); return { ...r, q, val: q * num(r.unitCost) }; });
+  const bySup = {}; low.forEach(r => (bySup[r.supplier || 'ohne Lieferant'] ||= []).push(r));
+  return `<div class="cards"><div class="card"><div class="k">Artikel nachbestellen</div><div class="v">${low.length}</div></div><div class="card"><div class="k">Bestellwert</div><div class="v">${eur(low.reduce((a, r) => a + r.val, 0))}</div></div></div>
+  ${Object.entries(bySup).map(([s, rs]) => `<div class="panel"><h3>${esc(s)} · ${eur(rs.reduce((a, r) => a + r.val, 0))}</h3><table><thead><tr><th>Artikel</th><th>Bestand</th><th>Bestellen</th><th>Wert</th></tr></thead><tbody>${rs.map(r => `<tr><td>${esc(r.name)} <span class="muted">${esc(r.sku)}</span></td><td>${r.qty}</td><td><b>${r.q}</b></td><td>${eur(r.val)}</td></tr>`).join('')}</tbody></table><button class="btn sm" data-copyorder="${esc(s)}">Bestelltext kopieren</button></div>`).join('') || '<div class="panel muted">Alles über Meldebestand.</div>'}`;
+};
+V.profit = () => {
+  if (!PLANS[S.plan].business) return businessGate();
+  const done = S.data.orders.filter(o => o.status !== 'Verloren' && o.status !== 'Anfrage');
+  const bySvc = {}; done.forEach(o => { const k = o.service || 'ohne Leistung'; (bySvc[k] ||= { v: 0, c: 0, n: 0 }); bySvc[k].v += num(o.value); bySvc[k].c += num(o.cost); bySvc[k].n++; });
+  const tv = done.reduce((a, o) => a + num(o.value), 0), tc = done.reduce((a, o) => a + num(o.cost), 0);
+  const weak = done.filter(o => margin(o).pct < S.settings.minMargin);
+  const svcWeak = S.data.services.filter(s => num(s.price) && (num(s.price) - num(s.cost)) / num(s.price) * 100 < S.settings.minMargin);
+  const lost = S.data.orders.filter(o => o.status === 'Verloren'); const won = S.data.orders.filter(o => ['Auftrag', 'In Arbeit', 'Abgeschlossen'].includes(o.status));
+  return `<div class="cards"><div class="card"><div class="k">Umsatz</div><div class="v">${eur(tv)}</div></div><div class="card"><div class="k">Rohertrag</div><div class="v">${eur(tv - tc)}</div><div class="s">${tv ? f1((tv - tc) / tv * 100) : 0} % Marge</div></div><div class="card"><div class="k">Abschlussquote</div><div class="v">${won.length + lost.length ? Math.round(won.length / (won.length + lost.length) * 100) : 0} %</div><div class="s">${won.length} gewonnen · ${lost.length} verloren</div></div><div class="card"><div class="k">Warnungen</div><div class="v">${weak.length + svcWeak.length}</div><div class="s">unter ${S.settings.minMargin} % Marge</div></div></div>
+  <div class="panel"><h3>Wo geht Gewinn verloren?</h3>${weak.map(o => `<div>⚠️ Auftrag <b>${esc(o.title)}</b> (${esc(o.customer)}): Marge ${f1(margin(o).pct)} %, also ${eur(margin(o).abs)} Rohertrag auf ${eur(o.value)}.</div>`).join('')}${svcWeak.map(s => `<div>⚠️ Leistung <b>${esc(s.name)}</b> ist knapp kalkuliert: ${eur(s.price)} Preis gegen ${eur(s.cost)} Kosten. Für ${S.settings.minMargin} % Marge wären mindestens ${eur(num(s.cost) / (1 - S.settings.minMargin / 100))} nötig.</div>`).join('') || '<p class="muted">Keine Aufträge oder Leistungen unter der Mindestmarge.</p>'}
+  <p class="muted small">Mindestmarge änderst du unter Einstellungen.</p></div>
+  <div class="panel"><h3>Nach Leistung</h3><table><thead><tr><th>Leistung</th><th>Aufträge</th><th>Umsatz</th><th>Rohertrag</th><th>Marge</th></tr></thead><tbody>${Object.entries(bySvc).sort((a, b) => b[1].v - a[1].v).map(([k, x]) => `<tr><td>${esc(k)}</td><td>${x.n}</td><td>${eur(x.v)}</td><td>${eur(x.v - x.c)}</td><td><span class="pill ${x.v && (x.v - x.c) / x.v * 100 < S.settings.minMargin ? 'p-red' : 'p-green'}">${x.v ? ((x.v - x.c) / x.v * 100).toFixed(0) : 0} %</span></td></tr>`).join('')}</tbody></table></div>`;
+};
+V.industry = () => {
+  if (!PLANS[S.plan].business) return businessGate();
+  return `<p class="muted">Eine Branchenvorlage legt passende Leistungen mit Preisen und Kosten an. Die Werte sind Startwerte und sollten an den eigenen Betrieb angepasst werden.</p><div class="mkt">${Object.entries(INDUSTRY).map(([k, b]) => `<div class="card"><b>${esc(b.n)}</b><div class="muted small">${b.services.map(s => esc(s[0])).join(' · ')}</div><button class="btn sm" data-ind="${k}">Vorlage übernehmen</button></div>`).join('')}</div>`;
+};
+V.inbox = () => `<div class="panel"><h3>Posteingang</h3><p class="muted small">E-Mail, Anfrage oder Rechnung als Text einfügen. Der Backoffice-Agent erkennt die Art, Beträge, Daten und den Absender und legt den passenden Vorgang an. Ohne API-Schlüssel arbeitet er mit festen Regeln, mit Schlüssel zusätzlich mit KI.</p>
+  <textarea id="inText" rows="7" placeholder="Hallo, könnten Sie mir bitte ein Angebot für den Austausch unserer Heizungspumpe machen? Termin wäre ab dem 12.01.2027 möglich. Viele Grüße Jana Berger, jana@example.com"></textarea>
+  <div class="toolbar" style="margin-top:10px"><button class="btn primary" id="inGo">Erkennen</button>${S.settings.apiKey ? '<button class="btn" id="inAI">Mit KI zusammenfassen</button>' : ''}</div><div id="inOut"></div></div>
+  <div class="panel"><h3>Verlauf</h3>${S.data.inbox.slice().reverse().slice(0, 20).map(x => `<div style="padding:6px 0;border-bottom:1px solid #232835"><span class="pill p-blue">${esc(x.type)}</span> ${esc(x.text.slice(0, 120))}… <span class="muted small">→ ${esc(x.result)}</span></div>`).join('') || '<p class="muted">Noch nichts verarbeitet.</p>'}</div>`;
+function processInbox(text) {
+  const c = classify(text); let result = '';
+  if (c.type === 'Anfrage') {
+    const name = c.name || 'Neuer Kunde'; if (!S.data.customers.some(x => x.name === name)) S.data.customers.push({ id: uid(), name, email: c.email, notes: 'Aus Posteingang: ' + text.slice(0, 200) });
+    S.data.orders.push({ id: uid(), title: text.replace(/\s+/g, ' ').slice(0, 60), customer: name, status: 'Anfrage', date: today(), value: c.amount || 0, cost: 0 });
+    S.data.tasks.push({ id: uid(), title: `Angebot schreiben für ${name}`, due: addDays(today(), 2), done: false, source: 'Backoffice-Agent' }); result = `Kunde „${name}“, Auftrag (Anfrage) und Aufgabe „Angebot schreiben“ angelegt`;
+  } else if (c.type === 'Rechnung') {
+    S.data.docs.push({ id: uid(), title: 'Rechnung ' + (c.name || '') + (c.amount ? ' ' + eur(c.amount) : ''), type: 'Rechnung', date: c.dates[0] || today(), text });
+    S.data.tasks.push({ id: uid(), title: `Rechnung prüfen und zahlen${c.amount ? ' (' + eur(c.amount) + ')' : ''}`, due: c.dates[1] || c.dates[0] || addDays(today(), 7), done: false, source: 'Backoffice-Agent' }); result = 'Dokument und Zahlungsaufgabe angelegt';
+  } else if (c.type === 'Termin') {
+    S.data.tasks.push({ id: uid(), title: 'Termin: ' + text.replace(/\s+/g, ' ').slice(0, 70), due: c.dates[0] || today(), done: false, source: 'Backoffice-Agent' }); result = 'Termin als Aufgabe angelegt';
+  } else if (c.type === 'Vertrag') {
+    const x = extractContract(text); S.data.contracts.push({ id: uid(), name: 'Vertrag aus Posteingang', ...x }); result = 'Vertrag angelegt: ' + JSON.stringify(x);
+  } else { S.data.tasks.push({ id: uid(), title: 'Prüfen: ' + text.slice(0, 70), due: today(), done: false, source: 'Backoffice-Agent' }); result = 'Als Aufgabe abgelegt'; }
+  S.data.inbox.push({ id: uid(), date: today(), text, type: c.type, result }); save(); return { c, result };
+}
+V.market = () => `<p class="muted">Erweiterungen fügen Module und Automationen hinzu. Eigene Erweiterungen können Entwickler unter „Für Entwickler“ anlegen.</p>
+  <div class="mkt">${EXT.map(e => `<div class="card"><b>${esc(e.n)}</b><span class="muted small">Für: ${esc(e.buyer)}</span><span class="small">${esc(e.d)}</span><span class="pill p-gray" style="width:fit-content">${esc(e.price)}</span>${has(e.id) ? `<span class="pill p-green" style="width:fit-content">aktiv</span><button class="btn sm" data-unext="${e.id}">Deaktivieren</button>` : `<button class="btn sm primary" data-ext="${e.id}">Aktivieren (Demo)</button>`}</div>`).join('')}
+  ${Object.entries(S.custom).map(([k, c]) => `<div class="card"><b>${esc(c.t)}</b><span class="muted small">Eigene Erweiterung von ${esc(c.dev || 'dir')}</span><span class="small">${Object.values(c.f).map(f => esc(f[0])).join(', ')}</span><a class="btn sm" href="#/${k}">Öffnen</a></div>`).join('')}</div>
+  <p class="muted small" style="margin-top:14px">Phase 1: Aktivieren ist eine Demo ohne Zahlung. In Phase 6 kommen Zahlung und Umsatzbeteiligung für Entwickler dazu.</p>`;
+V.develop = () => `<div class="panel"><h3>Eigene Erweiterung bauen</h3><p class="muted small">Eine Erweiterung ist eine Beschreibung im JSON-Format: Name, Bereich und Felder. NEXUS baut daraus ein vollständiges Modul mit Liste, Formular, Suche und Export. Feldtypen: text, number, date, textarea, checkbox oder eine Auswahlliste <code>{"options":[…]}</code>.</p>
+  <textarea id="manifest" rows="12">${esc(JSON.stringify({ name: 'Fahrtenbuch', area: 'BUSINESS', developer: 'Dein Name', fields: { date: ['Datum', 'date'], from: ['Start'], to: ['Ziel'], km: ['Kilometer', 'number'], purpose: ['Zweck', { options: ['Kundentermin', 'Material', 'Privat'] }] } }, null, 2))}</textarea>
+  <div class="toolbar" style="margin-top:10px"><button class="btn primary" id="mkExt">Erweiterung installieren</button></div></div>
+  <div class="panel"><h3>Umsatzbeteiligung (geplant, Phase 6)</h3><p class="muted small">Verkaufen Entwickler Erweiterungen über NEXUS MARKET, geht ein Anteil an die Plattform. Die Höhe ist noch nicht festgelegt.</p></div>`;
+V.links = () => {
+  const base = location.href.replace(/app\/.*$/, 'index.html');
+  return `<div class="panel"><h3>Partnerlink erzeugen</h3><div class="fgrid"><label>Partner<select id="lp">${S.data.partners.map(p => `<option value="${esc(p.code)}">${esc(p.name)} (${esc(p.code)})</option>`).join('')}</select></label><label>Kampagne<input id="lc" value="launch"></label></div><p><input id="lout" readonly></p><button class="btn" id="lcopy">Kopieren</button>
+  <p class="muted small">Besucher über diesen Link sehen auf der Startseite den Rabattcode des Partners. Der Code wird lokal gespeichert, damit der Verkauf dem Partner zugeordnet werden kann. Für echte Zuordnung braucht es einen Shop mit Partnerprogramm, zum Beispiel Digistore24.</p></div>
+  <div class="panel"><h3>White-Label / Reseller</h3><p class="muted small">Agenturen und Reseller können NEXUS unter eigenem Namen anbieten. Die Einstellungen gelten sofort in der App und auf allen Belegen.</p><div class="fgrid"><label>Markenname<input id="bn" value="${esc(S.brand.name)}"></label><label>Untertitel<input id="bs" value="${esc(S.brand.sub)}"></label><label>Akzentfarbe<input id="ba" type="color" value="${esc(S.brand.accent)}"></label></div><div class="toolbar" style="margin-top:10px"><button class="btn primary" id="bsave">Übernehmen</button><button class="btn" id="breset">Zurück zu NEXUS</button></div></div>`;
+};
+V.automation = () => `<p class="muted">Jede Regel prüft beim Öffnen der App und auf Knopfdruck, ob etwas fällig wird, und legt dann eine Aufgabe an. Dieselbe Aufgabe entsteht nie doppelt.</p>
+  <div class="panel" style="padding:0"><table><thead><tr><th>Aktiv</th><th>Wenn …</th><th>… in höchstens</th><th>dann</th><th></th></tr></thead><tbody>${S.rules.map(r => { const T = TRIG[r.trigger]; const lock = T.ext && !has(T.ext); return `<tr><td><input type="checkbox" data-ron="${r.id}" ${r.on ? 'checked' : ''} style="width:auto"></td><td>${esc(T.n)} ${lock ? `<span class="pill p-gray">🔒 ${esc(EXT.find(e => e.id === T.ext).n)}</span>` : ''}</td><td><input type="number" data-rdays="${r.id}" value="${r.days}" style="width:80px"> Tagen</td><td>Aufgabe anlegen</td><td><button class="btn sm danger" data-rdel="${r.id}">×</button></td></tr>`; }).join('')}</tbody></table></div>
+  <div class="toolbar"><select id="rnew" style="width:auto">${Object.entries(TRIG).map(([k, t]) => `<option value="${k}">${esc(t.n)}</option>`).join('')}</select><button class="btn" id="radd">+ Regel</button><button class="btn primary" id="rrun">Alle jetzt ausführen</button></div>`;
+V.agents = () => `<p class="muted">Agenten bündeln Regeln und Aufgaben. Ohne API-Schlüssel arbeiten sie mit festen Regeln. Mit einem eigenen Anthropic-API-Schlüssel (Einstellungen) kann jeder Agent zusätzlich eine KI-Einschätzung zu deinen Daten schreiben.</p>
+  <div class="mkt">${S.agents.map(a => `<div class="card"><b>🤖 ${esc(a.name)}</b><span class="small">${esc(a.goal)}</span><span class="muted small">Regeln: ${a.rules.map(id => TRIG[S.rules.find(r => r.id === id)?.trigger]?.n).filter(Boolean).join(', ') || '–'}${a.inbox ? ' · Posteingang' : ''}${a.packing ? ' · Packlisten' : ''}</span><button class="btn sm primary" data-agent="${a.id}">Ausführen</button>${S.settings.apiKey ? `<button class="btn sm" data-agentai="${a.id}">KI-Einschätzung</button>` : ''}</div>`).join('')}</div>
+  <div class="panel" style="margin-top:16px"><h3>Neuer Agent</h3><div class="fgrid"><label>Name<input id="agn" placeholder="z. B. Monatsabschluss-Agent"></label><label>Ziel<input id="agg" placeholder="Was soll er erledigen?"></label><label class="full">Regeln<select id="agr" multiple size="5">${S.rules.map(r => `<option value="${r.id}">${esc(TRIG[r.trigger].n)} (${r.days} T)</option>`).join('')}</select></label></div><button class="btn" id="agadd" style="margin-top:10px">Agent anlegen</button></div><div id="agOut"></div>`;
+V.id = () => `<div class="panel"><h3>NEXUS ID</h3><p class="muted small">Ein Konto für alle Module, Käufe, Abos, Lizenzen und Erweiterungen. Phase 1 speichert lokal in diesem Browser.</p><div class="fgrid"><label>Name<input id="un" value="${esc(S.user.name)}"></label><label>E-Mail<input id="ue" value="${esc(S.user.email)}"></label></div><button class="btn primary" id="usave" style="margin-top:10px">Speichern</button></div>
+  <div class="panel"><h3>Tarif</h3><div class="mkt">${Object.entries(PLANS).map(([k, p]) => `<div class="card"><b>${p.n}</b><span class="v" style="font-size:1.1rem">${p.p}</span><span class="muted small">${p.business ? 'LIFE + BUSINESS' : k === 'free' ? 'LIFE-Grundfunktionen' : 'LIFE komplett'}</span>${S.plan === k ? '<span class="pill p-green" style="width:fit-content">aktuell</span>' : `<button class="btn sm" onclick="setPlan('${k}')">Wählen (Demo)</button>`}</div>`).join('')}</div></div>
+  <div class="panel"><h3>Lizenzen & Erweiterungen</h3>${S.ext.map(id => `<div>✓ ${esc(EXT.find(e => e.id === id)?.n)}</div>`).join('') || '<p class="muted">Keine.</p>'}<p class="muted small">Weitere Einnahmequellen sind geplant: Team- und Firmenlizenzen, White-Label-Lizenzen sowie Einrichtung und Datenübernahme. Siehe docs/LIZENZEN.md.</p></div>`;
+V.settings = () => `<div class="panel"><h3>Allgemein</h3><div class="fgrid"><label>Mindestmarge für Warnungen (%)<input id="smm" type="number" value="${S.settings.minMargin}"></label><label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="sfoot" style="width:auto" ${S.settings.footer ? 'checked' : ''}> Belege mit dezentem Hinweis „Erstellt mit ${esc(S.brand.name)}“ (standardmäßig aus)</label></div></div>
+  <div class="panel"><h3>KI (optional)</h3><p class="muted small">Eigener Anthropic-API-Schlüssel. Er bleibt nur in diesem Browser und geht direkt an api.anthropic.com. Kosten entstehen auf deinem eigenen API-Konto.</p><div class="fgrid"><label>API-Schlüssel<input id="skey" type="password" value="${esc(S.settings.apiKey)}" autocomplete="off"></label><label>Modell<input id="smod" value="${esc(S.settings.model)}"></label></div></div>
+  <div class="toolbar"><button class="btn primary" id="ssave">Speichern</button></div>
+  <div class="panel"><h3>Teilen & Empfehlen</h3><p class="muted small">Dein Empfehlungslink: Wer darüber kommt, bekommt einen Rabatt, und du bekommst eine Gutschrift. Das gilt erst, wenn es echte Zahlungen gibt (Phase 5).</p><input readonly value="${esc(location.href.replace(/app\/.*$/, 'index.html') + '?invite=' + S.ref)}"><div class="toolbar" style="margin-top:10px"><button class="btn" id="share">Bericht teilen (HTML-Datei)</button><button class="btn" id="exp">Backup exportieren</button><label class="btn" style="flex-direction:row">Backup importieren<input type="file" id="imp" accept=".json" hidden></label><button class="btn danger" id="wipe">Alle Daten löschen</button></div></div>`;
+
+/* ---------- Beispieldaten ---------- */
+function loadDemo() {
+  const t = today(), D = n => addDays(t, n), Mo = n => addMonths(t, n);
+  const d = S.data; S.demo = true; S.plan = 'pro'; S.ext = ['finance_ai', 'realestate', 'petpro', 'scheduler', 'invoice_auto', 'travel', 'inv_intel']; S.user = { name: S.user.name || 'Alex Muster', email: S.user.email || 'alex@example.com' };
+  const P = (mod, arr) => arr.forEach(o => d[mod].push({ id: uid(), ...o }));
+  P('tx', [{ date: D(-2), desc: 'Supermarkt', amount: 64.3, kind: 'Ausgabe', cat: 'Lebensmittel' }, { date: D(-5), desc: 'Miete', amount: 890, kind: 'Ausgabe', cat: 'Wohnen' }, { date: D(-6), desc: 'Gehalt', amount: 2850, kind: 'Einnahme', cat: 'Gehalt' }, { date: D(-1), desc: 'Tanken', amount: 58, kind: 'Ausgabe', cat: 'Mobilität' }, { date: D(-33), desc: 'Supermarkt', amount: 71.5, kind: 'Ausgabe', cat: 'Lebensmittel' }, { date: D(-36), desc: 'Miete', amount: 890, kind: 'Ausgabe', cat: 'Wohnen' }]);
+  P('contracts', [{ name: 'Fitnessstudio', provider: 'FitClub', cost: 29.9, interval: 'monatlich', start: addMonths(D(20), -12), term: 12, renew: 1, notice: 28 }, { name: 'Handyvertrag', provider: 'Mobilfunk', cost: 24.99, interval: 'monatlich', start: addMonths(D(45), -24), term: 24, renew: 1, notice: 30 }, { name: 'Hausrat', provider: 'Versicherer', cost: 96, interval: 'jährlich', start: addMonths(D(70), -12), term: 12, renew: 12, notice: 90 }]);
+  P('home', [{ name: 'Waschmaschine', room: 'Bad', bought: addMonths(D(18), -24), price: 549, warranty: 24 }, { name: 'Gastherme', room: 'Keller', bought: addMonths(t, -40), price: 3800, maint: 12, last: addMonths(D(10), -12) }]);
+  P('pets', [{ name: 'Luna', species: 'Hund', birthday: addMonths(t, -40), vet: 'Praxis am Park', food: '2× täglich 150 g', vaccine: 'Tollwut', vaccineDue: D(12), emergency: 'Allergie: Huhn' }]);
+  P('trips', [{ dest: 'Lissabon', from: D(5), to: D(9), kind: 'Städtereise', budget: 900, spent: 610, bookings: 'Flug TP 555, Hotel Alfama' }]);
+  P('docs', [{ title: 'Personalausweis', type: 'Ausweis', date: addMonths(t, -118), expiry: D(50) }]);
+  P('goals', [{ title: 'Notgroschen', area: 'Finanzen', target: 5000, current: 3200, deadline: Mo(6) }]);
+  P('family', [{ name: 'Sam', role: 'Partner', birthday: addMonths(D(25), -12 * 31) }]);
+  P('properties', [{ object: 'Whg. 2 OG links', tenant: 'Familie Kaya', rent: 780, dueDay: 3, paidUntil: iso(new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1)).slice(0, 7), deposit: 2340 }]);
+  P('customers', [{ name: 'Jana Berger', company: 'Berger Immobilien', email: 'jana@example.com', city: 'Köln' }, { name: 'Tom Weiß', company: '', email: 'tom@example.com', city: 'Bonn' }]);
+  P('services', INDUSTRY.handwerk.services.map(s => ({ name: s[0], price: s[1], cost: s[2], unit: s[3] })));
+  P('orders', [{ title: 'Heizungspumpe tauschen', customer: 'Jana Berger', status: 'Abgeschlossen', service: 'Arbeitsstunde Geselle', date: D(-12), value: 640, cost: 410 }, { title: 'Bad-Armaturen', customer: 'Tom Weiß', status: 'Angebot', service: 'Arbeitsstunde Meister', date: D(-3), value: 1180, cost: 690 }, { title: 'Notdienst Rohrbruch', customer: 'Tom Weiß', status: 'Abgeschlossen', service: 'Anfahrt pauschal', date: D(-20), value: 220, cost: 195 }]);
+  P('employees', [{ name: 'Mia', role: 'Gesellin', rate: 21, maxHours: 40 }, { name: 'Leon', role: 'Azubi', rate: 9, maxHours: 38 }]);
+  P('stock', [{ sku: 'K-15', name: 'Kupferrohr 15 mm (m)', qty: 8, reorder: 20, target: 60, unitCost: 6.4, supplier: 'Großhandel Nord' }, { sku: 'D-01', name: 'Dichtungsset', qty: 40, reorder: 15, target: 50, unitCost: 2.1, supplier: 'Großhandel Nord' }]);
+  P('partners', [{ name: 'Handwerk-Blog', channel: 'Blog', code: 'HWBLOG', rate: 30, discount: 'HWBLOG10', discountPct: 10, whitelabel: false }, { name: 'Agentur Muster', channel: 'Agentur', code: 'AGMUST', rate: 20, discount: '', discountPct: 0, whitelabel: true }]);
+  d.invoices.push({ id: uid(), type: 'Rechnung', no: nextNo('Rechnung'), customer: 'Jana Berger', date: D(-20), due: D(-6), vat: 19, items: [{ desc: 'Heizungspumpe tauschen', qty: 1, price: 640, cost: 410 }], status: 'offen' });
+  save(); runRules(); render(); toast('Beispieldaten geladen');
+}
+function clearDemo() { const keep = { user: S.user, brand: S.brand, settings: S.settings, ref: S.ref }; S = Object.assign(blank(), keep); save(); render(); toast('Beispieldaten gelöscht'); }
+
+/* ---------- Packliste ---------- */
+function packList(trip) {
+  const days = trip.from && trip.to ? Math.max(1, daysUntil(trip.to) - daysUntil(trip.from) + 1) : 3;
+  const base = ['Ausweis / Reisepass', 'Krankenversicherungskarte', 'Ladekabel', 'Medikamente', 'Zahnbürste & Kulturbeutel', `Unterwäsche ×${days + 1}`, `Socken ×${days + 1}`, `Oberteile ×${Math.ceil(days * .8)}`];
+  const k = { Strand: ['Badesachen', 'Sonnencreme', 'Sonnenbrille', 'Strandtuch'], Wandern: ['Wanderschuhe', 'Regenjacke', 'Trinkflasche', 'Erste-Hilfe-Set'], Städtereise: ['Bequeme Schuhe', 'Powerbank', 'Tagesrucksack'], Geschäftsreise: ['Laptop', 'Visitenkarten', 'Hemd/Bluse ×' + days], Winter: ['Winterjacke', 'Mütze & Handschuhe', 'Thermounterwäsche'] }[trip.kind] || [];
+  return [...base, ...k].map(x => '☐ ' + x).join('\n');
+}
+
+/* ---------- Router & Ereignisse ---------- */
+function menu() {
+  const r = route();
+  $('#menu').innerHTML = AREAS.map(([g, c, items]) => `<div class="grp">${g}</div>` + items.map(([k, label]) => { const lk = LOCK[k] && !has(LOCK[k]) || (M[k]?.ext && !has(M[k].ext)); return `<a href="#/${k}" class="${r === k ? 'on' : ''}"><span class="dot" style="background:${{ blue: '#3b82f6', green: '#10b981', purple: '#a855f7', yellow: '#eab308', gray: '#6b7280' }[c]}"></span>${esc(label || M[k].t)}${lk ? ' 🔒' : ''}</a>`; }).join('')).join('')
+    + (Object.keys(S.custom).length ? `<div class="grp">EIGENE ERWEITERUNGEN</div>` + Object.entries(S.custom).map(([k, c]) => `<a href="#/${k}" class="${r === k ? 'on' : ''}"><span class="dot" style="background:#a855f7"></span>${esc(c.t)}</a>`).join('') : '');
+  $('#brandName').textContent = S.brand.name; $('#brandSub').textContent = S.brand.sub; document.documentElement.style.setProperty('--accent', S.brand.accent);
+  $('#who').textContent = (S.user.name || 'Gast') + ' · ' + PLANS[S.plan].n; document.title = S.brand.name + ' – App';
+}
+function route() { return (location.hash.replace(/^#\/?/, '') || 'dashboard').split('/')[0]; }
+function render() {
+  const r = route(); menu();
+  const label = AREAS.flatMap(a => a[2]).find(x => x[0] === r);
+  $('#viewTitle').textContent = label ? (label[1] || M[r].t) : (S.custom[r]?.t || 'NEXUS');
+  $('#view').innerHTML = V[r] ? V[r]() : modDef(r) ? listView(r) : V.dashboard();
+  bind();
+}
+function bind() {
+  const on = (sel, fn) => document.querySelectorAll(sel).forEach(el => el.addEventListener(el.tagName === 'INPUT' || el.tagName === 'SELECT' ? 'change' : 'click', fn));
+  const r = route();
+  on('#add', () => editRow(r)); on('[data-edit]', e => editRow(r, e.currentTarget.dataset.edit));
+  on('[data-done]', e => { const t = S.data.tasks.find(x => x.id === e.currentTarget.dataset.done); t.done = e.currentTarget.checked; save(); render(); });
+  on('#loadDemo', loadDemo); on('#clearDemo', () => confirm('Alle Beispieldaten löschen?') && clearDemo());
+  on('#runAuto', () => toast(runRules() + ' neue Aufgaben') || render()); on('#rrun', () => { toast(runRules() + ' neue Aufgaben'); render(); });
+  on('[data-extract]', e => { const d = S.data.docs.find(x => x.id === e.currentTarget.dataset.extract); const x = extractContract(d.text || ''); if (!Object.keys(x).length) return toast('Keine Vertragsdaten im Text gefunden'); editRow('contracts', null, { name: d.title, ...x }); });
+  on('#fromText', () => { modal(`<h3>Vertrag aus Text erkennen</h3><textarea id="ct" rows="8" placeholder="Vertragstext einfügen, z. B.: Vertragsbeginn 01.03.2026, Mindestlaufzeit 24 Monate, monatlich 39,99 €, Kündigungsfrist 3 Monate …"></textarea><div class="toolbar" style="margin-top:10px"><button class="btn primary" id="ctgo">Erkennen</button><button class="btn" onclick="closeModal()">Abbrechen</button></div>`); $('#ctgo').onclick = () => { const x = extractContract($('#ct').value); const txt = $('#ct').value; if (!Object.keys(x).length) return toast('Nichts erkannt – Felder bitte von Hand ausfüllen'); S.data.docs.push({ id: uid(), title: 'Vertrag ' + (x.provider || ''), type: 'Vertrag', date: today(), text: txt }); save(); editRow('contracts', null, { name: x.provider ? 'Vertrag ' + x.provider : 'Neuer Vertrag', ...x }); }; });
+  on('[data-pack]', e => { const t = S.data.trips.find(x => x.id === e.currentTarget.dataset.pack); t.packing = packList(t); save(); editRow('trips', t.id); });
+  on('[data-newinv]', e => invEditor(null, e.currentTarget.dataset.newinv)); on('[data-inv]', e => invEditor(e.currentTarget.dataset.inv));
+  on('[data-sh]', e => { S.data.shifts[V.shifts.week][e.currentTarget.dataset.sh] = e.currentTarget.value; save(); render(); });
+  on('#wprev', () => { V.shifts.week = addDays(V.shifts.week, -7); render(); }); on('#wnext', () => { V.shifts.week = addDays(V.shifts.week, 7); render(); });
+  on('#wcopy', () => { const prev = S.data.shifts[addDays(V.shifts.week, -7)] || {}; const cur = S.data.shifts[V.shifts.week] = {}; for (const k in prev) { const id = k.slice(0, -10), d = k.slice(-10); cur[id + addDays(d, 7)] = prev[k]; } save(); render(); });
+  on('[data-copyorder]', e => { const s = e.currentTarget.dataset.copyorder; const rs = S.data.stock.filter(r => (r.supplier || 'ohne Lieferant') === s && num(r.qty) <= num(r.reorder)); const txt = `Guten Tag,\n\nwir bestellen:\n${rs.map(r => `- ${Math.max(0, (num(r.target) || num(r.reorder) * 2) - num(r.qty))} × ${r.name} (${r.sku})`).join('\n')}\n\nVielen Dank\n${S.user.name}`; navigator.clipboard?.writeText(txt); modal(`<h3>Bestelltext</h3><textarea rows="10">${esc(txt)}</textarea><button class="btn" onclick="closeModal()">Schließen</button>`); });
+  on('[data-ind]', e => { const b = INDUSTRY[e.currentTarget.dataset.ind]; if (!PLANS[S.plan].business) return; b.services.forEach(s => { if (!S.data.services.some(x => x.name === s[0])) S.data.services.push({ id: uid(), name: s[0], price: s[1], cost: s[2], unit: s[3] }); }); save(); toast('Leistungen übernommen'); location.hash = '#/services'; });
+  on('#inGo', () => { const t = $('#inText').value.trim(); if (!t) return; const { c, result } = processInbox(t); $('#inOut').innerHTML = `<div class="note" style="margin-top:10px">Erkannt: <b>${esc(c.type)}</b>${c.amount ? ' · Betrag ' + eur(c.amount) : ''}${c.dates.length ? ' · Daten ' + c.dates.map(fmtD).join(', ') : ''}${c.email ? ' · ' + esc(c.email) : ''}${c.name ? ' · ' + esc(c.name) : ''}<br>→ ${esc(result)}</div>`; $('#inText').value = ''; });
+  on('#inAI', async () => { const t = $('#inText').value.trim(); if (!t) return; $('#inOut').innerHTML = '<p class="muted">KI arbeitet …</p>'; try { const a = await askLLM('Fasse diese geschäftliche Nachricht auf Deutsch in 3 Stichpunkten zusammen und schlage eine kurze, höfliche Antwort vor:\n\n' + t); $('#inOut').innerHTML = `<div class="note" style="margin-top:10px;white-space:pre-wrap">${esc(a)}</div>`; } catch (err) { $('#inOut').innerHTML = `<div class="note">Fehler: ${esc(err.message)}</div>`; } });
+  on('[data-ext]', e => installExt(e.currentTarget.dataset.ext)); on('[data-unext]', e => { S.ext = S.ext.filter(x => x !== e.currentTarget.dataset.unext); save(); render(); });
+  on('#mkExt', () => { try { const m = JSON.parse($('#manifest').value); if (!m.name || !m.fields || typeof m.fields !== 'object') throw new Error('name und fields sind Pflicht'); const f = {}; for (const [k, v] of Object.entries(m.fields)) { if (!/^[a-z][a-z0-9_]{0,30}$/i.test(k)) throw new Error('Ungültiger Feldname: ' + k); const [lab, ty = 'text'] = Array.isArray(v) ? v : [String(v)]; f[k] = [String(lab), typeof ty === 'object' ? sel(...(ty.options || []).map(String)) : ['text', 'number', 'date', 'textarea', 'checkbox'].includes(ty) ? ty : 'text']; } const key = 'x_' + m.name.toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 30); S.custom[key] = { area: m.area === 'BUSINESS' ? 'CUSTOM' : 'CUSTOM', t: String(m.name), f, dev: m.developer || '' }; S.data[key] ||= []; save(); toast('Installiert: ' + m.name); location.hash = '#/' + key; } catch (err) { toast('Fehler: ' + err.message); } });
+  const lupd = () => { if (!$('#lout')) return; const base = location.href.replace(/app\/.*$/, 'index.html'); $('#lout').value = `${base}?ref=${encodeURIComponent($('#lp').value || '')}&utm_source=partner&utm_campaign=${encodeURIComponent($('#lc').value)}`; };
+  if ($('#lp')) { lupd(); $('#lp').onchange = lupd; $('#lc').oninput = lupd; }
+  on('#lcopy', () => { navigator.clipboard?.writeText($('#lout').value); toast('Kopiert'); });
+  on('#bsave', () => { S.brand = { name: $('#bn').value || 'NEXUS', sub: $('#bs').value, accent: $('#ba').value }; save(); render(); toast('Marke übernommen'); });
+  on('#breset', () => { S.brand = { name: 'NEXUS', sub: 'One platform.', accent: '#7c9cff' }; save(); render(); });
+  on('[data-ron]', e => { S.rules.find(x => x.id === e.currentTarget.dataset.ron).on = e.currentTarget.checked; save(); });
+  on('[data-rdays]', e => { S.rules.find(x => x.id === e.currentTarget.dataset.rdays).days = num(e.currentTarget.value); save(); });
+  on('[data-rdel]', e => { S.rules = S.rules.filter(x => x.id !== e.currentTarget.dataset.rdel); save(); render(); });
+  on('#radd', () => { S.rules.push({ id: 'r' + uid(), trigger: $('#rnew').value, days: 14, on: true }); save(); render(); });
+  on('[data-agent]', e => { const a = S.agents.find(x => x.id === e.currentTarget.dataset.agent); let n = runRules(a.rules); if (a.packing && has('travel')) S.data.trips.filter(t => !t.packing && daysUntil(t.from) >= 0 && daysUntil(t.from) <= 14).forEach(t => { t.packing = packList(t); n++; }); if (a.inbox) { const open = S.data.orders.filter(o => o.status === 'Anfrage' && !S.data.tasks.some(t => t.title === `Angebot schreiben für ${o.customer}` && !t.done)); open.forEach(o => { S.data.tasks.push({ id: uid(), title: `Angebot schreiben für ${o.customer}`, due: addDays(today(), 2), done: false, source: a.name }); n++; }); } save(); $('#agOut').innerHTML = `<div class="note">${esc(a.name)}: ${n} neue Aufgaben oder Einträge.</div>`; menu(); });
+  on('[data-agentai]', async e => { const a = S.agents.find(x => x.id === e.currentTarget.dataset.agentai); $('#agOut').innerHTML = '<p class="muted">KI arbeitet …</p>'; const ctx = { offeneAufgaben: S.data.tasks.filter(t => !t.done).map(t => [t.title, t.due]), vertraege: S.data.contracts.map(c => [c.name, c.cost, c.interval, contractDates(c).deadline]), offeneRechnungen: S.data.invoices.filter(i => i.status === 'offen').map(i => [i.no, i.customer, invTotal(i).gross, i.due]) }; try { const ans = await askLLM(`Du bist der "${a.name}" in einer Organisations-App. Ziel: ${a.goal}\nDaten (JSON): ${JSON.stringify(ctx).slice(0, 6000)}\nGib auf Deutsch maximal 5 konkrete nächste Schritte mit Begründung.`); $('#agOut').innerHTML = `<div class="note" style="white-space:pre-wrap">${esc(ans)}</div>`; } catch (err) { $('#agOut').innerHTML = `<div class="note">Fehler: ${esc(err.message)}</div>`; } });
+  on('#agadd', () => { const n = $('#agn').value.trim(); if (!n) return toast('Name fehlt'); S.agents.push({ id: 'a' + uid(), name: n, goal: $('#agg').value, rules: [...$('#agr').selectedOptions].map(o => o.value), llm: false }); save(); render(); });
+  on('#usave', () => { S.user = { name: $('#un').value, email: $('#ue').value }; save(); render(); toast('Gespeichert'); });
+  on('#ssave', () => { S.settings.minMargin = num($('#smm').value); S.settings.footer = $('#sfoot').checked; S.settings.apiKey = $('#skey').value.trim(); S.settings.model = $('#smod').value.trim() || 'claude-haiku-5-5'; save(); toast('Gespeichert'); render(); });
+  on('#exp', () => { const s = JSON.parse(JSON.stringify(S)); s.settings.apiKey = ''; download('nexus-backup-' + today() + '.json', JSON.stringify(s, null, 1), 'application/json'); });
+  on('#imp', e => { const f = e.currentTarget.files[0]; if (!f) return; f.text().then(t => { const s = JSON.parse(t); if (s.v !== 1 || !s.data) return toast('Keine NEXUS-Sicherung'); S = Object.assign(blank(), s); save(); render(); toast('Importiert'); }); });
+  on('#wipe', () => { if (confirm('Wirklich ALLE Daten in diesem Browser löschen?')) { localStorage.removeItem(LS); S = blank(); render(); } });
+  on('#share', () => { const open = S.data.tasks.filter(t => !t.done); const html = `<!DOCTYPE html><meta charset="utf-8"><title>${esc(S.brand.name)} Bericht</title><body style="font-family:system-ui;max-width:700px;margin:40px auto"><h1>Übersicht ${fmtD(today())}</h1><h2>Offene Aufgaben (${open.length})</h2><ul>${open.map(t => `<li>${esc(t.title)} ${t.due ? '– ' + fmtD(t.due) : ''}</li>`).join('')}</ul><h2>Fixkosten</h2><p>${eur(S.data.contracts.reduce((a, r) => a + yearCost(r), 0))} pro Jahr</p>${S.settings.footer ? `<p style="color:#888;font-size:12px">Erstellt mit ${esc(S.brand.name)}</p>` : ''}</body>`; download('bericht-' + today() + '.html', html, 'text/html'); });
+}
+function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+$('#search').addEventListener('input', () => { const r = route(); if (modDef(r)) { $('#view').innerHTML = listView(r); bind(); } });
+window.addEventListener('hashchange', () => { document.body.classList.remove('menu-open'); render(); });
+$('#burger').addEventListener('click', () => document.body.classList.toggle('menu-open'));
+runRules(); render();
+window.NEXUS = { S: () => S, runRules, extractContract, classify, contractDates, invTotal, packList, loadDemo, clearDemo, margin };

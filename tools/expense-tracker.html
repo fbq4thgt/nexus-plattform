@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ausgaben-Tracker online: Ausgaben erfassen und nach Kategorien auswerten (kostenlos)</title>
+<meta name="description" content="Kostenloser Ausgaben-Tracker ohne Anmeldung: Ausgaben eintragen, Monatssumme und Kategorien sehen, als CSV exportieren. Daten bleiben im Browser.">
+<link rel="stylesheet" href="../assets/nexus.css">
+</head>
+<body>
+<div class="nav"><div class="in"><b><a href="../index.html" style="color:inherit;text-decoration:none">NEXUS</a></b><a href="profit-calculator.html">Gewinnmarge</a><a href="wedding-budget.html">Hochzeitsbudget</a><a href="expense-tracker.html">Ausgaben</a><span class="spacer"></span><a class="btn primary" href="../app/index.html">App öffnen</a></div></div>
+<div class="wrap">
+<span class="badge b-success">Kostenloses Tool</span>
+<h1 style="margin-top:.4em">Ausgaben-Tracker</h1>
+<p>Ausgaben eintragen, fertig. Du siehst die Summe des Monats und wohin das Geld geht. Ohne Anmeldung: Die Daten bleiben in deinem Browser.</p>
+<div class="box bordered">
+  <form id="f" class="grid g4"><label>Datum<input name="date" type="date" required></label><label>Betrag (€)<input name="amount" type="number" step="0.01" min="0" required></label><label>Kategorie<select name="cat"><option>Wohnen</option><option>Lebensmittel</option><option>Mobilität</option><option>Versicherung</option><option>Freizeit</option><option>Abos</option><option>Gesundheit</option><option>Sonstiges</option></select></label><label>Notiz<input name="note"></label><button class="btn primary" style="grid-column:1/-1">Hinzufügen</button></form>
+  <div class="grid g3" id="cards"></div>
+  <div id="bars"></div>
+  <table><thead><tr><th>Datum</th><th>Kategorie</th><th>Notiz</th><th>Betrag</th><th></th></tr></thead><tbody id="list"></tbody></table>
+  <div style="display:flex;gap:8px"><button class="btn" id="csv">CSV exportieren</button><button class="btn" id="clear">Alles löschen</button></div>
+</div>
+
+<h2>Warum Ausgaben aufschreiben überhaupt hilft</h2>
+<p>Die meisten unterschätzen kleine, regelmäßige Ausgaben: Abos, Lieferdienste, Coffee to go. Schon nach einem Monat Aufschreiben ist sichtbar, welche Kategorie das Budget sprengt. Ab dann lohnt es sich, für diese eine Kategorie ein Limit zu setzen.</p>
+<table><thead><tr><th>Weg</th><th>Gut für</th><th>Grenze</th></tr></thead><tbody>
+<tr><td>Kontoauszug durchsehen</td><td>Rückblick</td><td>Bargeld fehlt, Kategorien fehlen</td></tr>
+<tr><td>Dieser Tracker</td><td>schnell anfangen</td><td>keine Verträge, keine Prognose</td></tr>
+<tr><td>NEXUS LIFE</td><td>Ausgaben, Verträge mit Kündigungsfristen, Prognose fürs Monatsende</td><td>etwas mehr Einrichtung</td></tr>
+</tbody></table>
+<div class="box bordered" style="margin-top:24px">
+  <span class="badge b-info">Nächster Schritt</span>
+  <p class="titlelg">Auch Abos und Verträge im Blick, mit Erinnerung vor der Kündigungsfrist</p>
+  <a class="btn primary" href="../app/index.html#/contracts">Verträge & Abos öffnen</a>
+</div>
+<p class="caption" style="margin-top:20px">Gespeichert nur in deinem Browser (localStorage). Es werden keine Daten gesendet.</p>
+</div>
+<script>
+const K='nexus.tool.expenses',$=id=>document.getElementById(id),eur=v=>v.toLocaleString('de-DE',{style:'currency',currency:'EUR'});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let L=JSON.parse(localStorage.getItem(K)||'[]');const f=$('f');{const d=new Date();f.date.value=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);}
+const save=()=>localStorage.setItem(K,JSON.stringify(L));
+function draw(){const mo=new Date().toISOString().slice(0,7);const m=L.filter(x=>x.date.startsWith(mo));const sum=m.reduce((a,x)=>a+x.amount,0);
+ const by={};m.forEach(x=>by[x.cat]=(by[x.cat]||0)+x.amount);const top=Object.entries(by).sort((a,b)=>b[1]-a[1]);
+ $('cards').innerHTML=[['Diesen Monat',eur(sum)],['Einträge',m.length],['Größte Kategorie',top[0]?top[0][0]:'–']].map(([k,v])=>`<div class="tile t-blue"><span class="xs">${k.toUpperCase()}</span><span class="titlexl">${esc(v)}</span></div>`).join('');
+ $('bars').innerHTML=top.map(([k,v])=>`<div class="small">${esc(k)} – ${eur(v)} (${(v/sum*100).toFixed(0)} %)</div><div style="height:8px;background:var(--blue-s);border-radius:4px;width:${v/top[0][1]*100}%;margin-bottom:6px"></div>`).join('');
+ $('list').innerHTML=L.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<tr><td>${new Date(x.date).toLocaleDateString('de-DE')}</td><td>${esc(x.cat)}</td><td>${esc(x.note)}</td><td>${eur(x.amount)}</td><td><button class="btn" data-del="${x.id}">×</button></td></tr>`).join('');}
+f.onsubmit=e=>{e.preventDefault();L.push({id:Date.now()+'',date:f.date.value,amount:Number(f.amount.value),cat:f.cat.value,note:f.note.value});save();f.amount.value='';f.note.value='';draw();};
+$('list').onclick=e=>{const id=e.target.dataset.del;if(id){L=L.filter(x=>x.id!==id);save();draw();}};
+$('clear').onclick=()=>{if(confirm('Alle Einträge löschen?')){L=[];save();draw();}};
+$('csv').onclick=()=>{const rows=[['Datum','Kategorie','Notiz','Betrag'],...L.map(x=>[x.date,x.cat,x.note,String(x.amount).replace('.',',')])];const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download='ausgaben.csv';a.click();};
+draw();
+</script>
+</body>
+</html>

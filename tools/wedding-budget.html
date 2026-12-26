@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hochzeitsbudget-Rechner: Budget nach Gästen und Posten aufteilen (kostenlos)</title>
+<meta name="description" content="Kostenloser Hochzeitsbudget-Rechner: Gesamtbudget und Gästezahl eingeben, Aufteilung auf Location, Essen, Fotograf, Kleidung und mehr anpassen, Kosten pro Gast sehen.">
+<link rel="stylesheet" href="../assets/nexus.css">
+</head>
+<body>
+<div class="nav"><div class="in"><b><a href="../index.html" style="color:inherit;text-decoration:none">NEXUS</a></b><a href="profit-calculator.html">Gewinnmarge</a><a href="wedding-budget.html">Hochzeitsbudget</a><a href="expense-tracker.html">Ausgaben</a><span class="spacer"></span><a class="btn primary" href="../app/index.html">App öffnen</a></div></div>
+<div class="wrap">
+<span class="badge b-success">Kostenloses Tool</span>
+<h1 style="margin-top:.4em">Hochzeitsbudget-Rechner</h1>
+<p>Gib dein Gesamtbudget und die Gästezahl ein. Der Rechner teilt das Budget auf die üblichen Posten auf. Die Prozentwerte kannst du ändern, Summe und Kosten pro Gast rechnen sich sofort neu.</p>
+<div class="box bordered">
+  <div class="grid g2"><label>Gesamtbudget (€)<input id="total" type="number" value="20000"></label><label>Gäste<input id="guests" type="number" value="80"></label></div>
+  <table><thead><tr><th>Posten</th><th style="width:110px">Anteil %</th><th>Betrag</th><th>pro Gast</th></tr></thead><tbody id="rows"></tbody><tfoot><tr><th>Summe</th><th id="sumPct"></th><th id="sumEur"></th><th id="perGuest"></th></tr></tfoot></table>
+  <div id="warn" class="note" hidden></div>
+</div>
+<p class="caption">Die Startwerte sind übliche Richtwerte zur Orientierung, keine Preise bestimmter Anbieter. Location und Essen hängen stark von Region und Gästezahl ab.</p>
+
+<h2>Drei Wege, das Hochzeitsbudget zu planen</h2>
+<table><thead><tr><th>Weg</th><th>Gut für</th><th>Grenze</th></tr></thead><tbody>
+<tr><td>Dieser Rechner</td><td>erste Aufteilung in 2 Minuten</td><td>keine Gästeliste, keine Zusagen, keine Anbieter</td></tr>
+<tr><td>Eigene Tabelle</td><td>volle Kontrolle</td><td>viel Bauarbeit, Formeln gehen leicht kaputt</td></tr>
+<tr><td>Fertiger Hochzeitsplaner</td><td>Gästeliste mit Zusagen, Budget, Dienstleister und Zeitplan verbunden</td><td>kostet einmalig etwas</td></tr>
+</tbody></table>
+
+<div class="box bordered" style="margin-top:24px">
+  <span class="badge b-info">Wenn die Planung konkret wird</span>
+  <p class="titlelg">Gäste, Zusagen, Budget und Dienstleister an einem Ort</p>
+  <p class="small" style="margin:0">In NEXUS LIFE legst du Budget, Aufgaben, Termine und Dokumente zusammen an, inklusive Erinnerungen an Fristen.</p>
+  <a class="btn primary" href="../app/index.html">NEXUS öffnen</a>
+</div>
+<p class="caption" style="margin-top:20px">Alle Rechnungen laufen in deinem Browser. Es werden keine Daten gesendet.</p>
+</div>
+<script>
+const P=[['Location & Miete',22],['Essen & Getränke',30],['Fotograf & Video',10],['Kleidung & Styling',9],['Musik / DJ',6],['Blumen & Deko',7],['Ringe',5],['Papeterie & Einladungen',2],['Trauung & Gebühren',2],['Puffer für Unvorhergesehenes',7]];
+const pc=v=>v.toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})+' %',$=id=>document.getElementById(id),n=v=>Number(String(v).replace(',','.'))||0,eur=v=>v.toLocaleString('de-DE',{style:'currency',currency:'EUR'});
+$('rows').innerHTML=P.map(([k,v],i)=>`<tr><td>${k}</td><td><input type="number" step="any" data-i="${i}" value="${v}"></td><td data-e="${i}"></td><td data-g="${i}"></td></tr>`).join('');
+function calc(){const t=n($('total').value),g=Math.max(1,n($('guests').value));let s=0;
+ document.querySelectorAll('[data-i]').forEach(el=>{const p=n(el.value);s+=p;const i=el.dataset.i;document.querySelector(`[data-e="${i}"]`).textContent=eur(t*p/100);document.querySelector(`[data-g="${i}"]`).textContent=eur(t*p/100/g);});
+ $('sumPct').textContent=pc(s);$('sumEur').textContent=eur(t*s/100);$('perGuest').textContent=eur(t*s/100/g);
+ const w=$('warn');if(Math.abs(s-100)>0.05){w.hidden=false;w.textContent=s>100?`Die Anteile ergeben ${pc(s)}. Das sind ${eur(t*(s-100)/100)} über dem Budget.`:`Noch ${pc(100-s)} (${eur(t*(100-s)/100)}) nicht verplant.`}else w.hidden=true;}
+document.addEventListener('input',calc);calc();
+</script>
+</body>
+</html>
