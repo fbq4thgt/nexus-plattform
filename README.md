@@ -1,7 +1,29 @@
-# NEXUS
+# NEXUS – one platform for life and business
 
-One platform for life and business. Runs fully in the browser, data stays in localStorage.
+**[Open the live app →](https://fbq4thgt.github.io/nexus-plattform/app/index.html)** · [Landing page](https://fbq4thgt.github.io/nexus-plattform/) · German + English · free
 
-- Landing: index.html
-- App: app/
-- Free tools: tools/
+NEXUS runs entirely in your browser. No account, no server, no tracking: your data stays in `localStorage` and you can export it as a JSON backup at any time. It installs as an app (PWA) and works offline.
+
+![Dashboard](assets/shot_dashboard.png)
+
+## What's inside
+**NEXUS LIFE** – finances with bank CSV import and monthly budgets, contracts & subscriptions with notice-period reminders (and automatic detection of recurring payments), home & warranties, pets, trips with packing lists, tasks, documents, goals, family, claims & refunds (EU261 guide value), skills, digital assets.
+
+**NEXUS BUSINESS** – CRM, jobs, quotes → invoices in one click (print/PDF), services & prices with margin warnings, shift plan, stock with reorder suggestions, supplier price comparison, profit analysis, revenue scenarios, opportunities and tenders, industry templates.
+
+**Platform** – rule-based automations that create tasks without duplicates, calendar export (.ics) of every deadline, browser reminders, optional AI agents with your own Anthropic API key, partner links and white label.
+
+![Revenue scenarios](assets/c_revenue.png)
+
+## Free tools
+- [Freelance rate calculator](https://fbq4thgt.github.io/nexus-plattform/tools/en/freelance-rate-calculator.html)
+- [EU261 flight delay compensation calculator](https://fbq4thgt.github.io/nexus-plattform/tools/en/eu261-compensation-calculator.html)
+- German: [Gewinnmarge](https://fbq4thgt.github.io/nexus-plattform/tools/profit-calculator.html) · [Stundensatz](https://fbq4thgt.github.io/nexus-plattform/tools/hourly-rate.html) · [Kündigungsfrist](https://fbq4thgt.github.io/nexus-plattform/tools/notice-period.html) · [Fluggastrechte](https://fbq4thgt.github.io/nexus-plattform/tools/flight-compensation.html) · [Hochzeitsbudget](https://fbq4thgt.github.io/nexus-plattform/tools/wedding-budget.html) · [Ausgaben](https://fbq4thgt.github.io/nexus-plattform/tools/expense-tracker.html)
+
+## Tech
+Plain HTML, CSS and JavaScript. No framework, no build step, no dependencies. A generic list engine builds full modules (list, form, search, export) from a field description, which is also how custom extensions work.
+
+## Status
+Phase 1: everything works locally in the browser. Extensions can be activated as a demo; there are no payments, no multi-user accounts and no sync yet.
+
+Feedback and ideas are welcome via [issues](https://github.com/fbq4thgt/nexus-plattform/issues).
