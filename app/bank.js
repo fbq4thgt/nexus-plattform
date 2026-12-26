@@ -32,7 +32,9 @@ function detectCols(head) {
 function findHeader(rows) { let hi = 0, best = -1; rows.slice(0, 40).forEach((r, i) => { const d = detectCols(r); if (d.date < 0 || d.amount < 0) return; const sc = Object.values(d).filter(x => x >= 0).length; if (sc > best) { best = sc; hi = i; } }); return hi; }
 const CATS = [[/miete|nebenkosten|strom|gas|wasser/i, 'Wohnen'], [/rewe|edeka|aldi|lidl|netto|penny|kaufland|supermarkt/i, 'Lebensmittel'], [/aral|shell|esso|tank|deutsche bahn|\bdb\b|bvg|mvg|ticket/i, 'Mobilität'], [/versicherung|allianz|huk|ergo/i, 'Versicherung'], [/netflix|spotify|disney|amazon prime|abo/i, 'Abos'], [/apotheke|arzt|praxis/i, 'Gesundheit'], [/gehalt|lohn|salary/i, 'Gehalt']];
 function catGuess(t) { const c = CATS.find(([re]) => re.test(t)); return c ? c[1] : 'Sonstiges'; }
-function payee(desc) { return String(desc || '').split(' – ')[0].toLowerCase().replace(/\b(gmbh|ag|se|kg|ltd|inc|co|mbh|sarl|b\.v\.)\b|[^a-zäöüß0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); }
+// Kartenabrechnungen hängen je Buchung Datum, Telefonnummer oder Referenz an ("SPOTIFY 877-778-1161 01/15", "Amazon Prime*2A3B4C"): weg damit, sonst zerfällt ein Abo in Einzelbuchungen.
+function payee(desc) { const d = String(desc || '').split(' – ')[0], s = d.replace(/\*\s*[a-z0-9]{4,}/gi, ' ').replace(/\b\d{1,2}[\/.]\d{1,2}([\/.]\d{2,4})?\b|\+?\d[\d -]{6,}\d|\b(?=[a-z]*\d)[a-z0-9]{6,}\b|\b\d{4,}\b/gi, ' '); return key(s) || key(d); }
+function key(desc) { return String(desc || '').toLowerCase().replace(/\b(gmbh|ag|se|kg|ltd|inc|co|mbh|sarl|b\.v\.)\b|[^a-zäöüß0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); }
 // Sammel-Empfänger: dahinter stecken oft mehrere Abos mit wechselnden Beträgen.
 const AGG = /paypal|apple\.com|itunes|app store|google( play|\*| payment)|klarna|amazon (digital|marketplace)|amzn mktp/i;
 function groups(tx) { const g = {}; tx.filter(r => r.kind !== 'Einnahme' && r.date && !['Lebensmittel', 'Mobilität', 'Freizeit'].includes(r.cat)).forEach(r => { const k = payee(r.desc); if (k) (g[k] ||= []).push(r); }); return g; }
