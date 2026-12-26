@@ -639,8 +639,12 @@ function deNum(v) { v = String(v ?? '').replace(/[€\s]/g, ''); if (/,\d{1,2}$/
 function anyDate(v) { v = String(v || '').trim(); let m = v.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})$/); if (m) return toIso(m[1], m[2], m[3]); m = v.match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[0].slice(0, 10) : ''; }
 function detectCols(head) {
   const f = (...res) => { for (const re of res) { const i = head.findIndex(h => re.test(h)); if (i >= 0) return i; } return -1; };
-  return { date: f(/buchungstag|buchungsdatum/i, /datum|date/i, /valuta/i), desc: f(/verwendung|zweck/i, /beschreib|description/i), party: f(/beg(ü|ue|u)nstigt|zahlungspflichtig/i, /empf(ä|ae|a)nger/i, /payee|name/i, /auftraggeber/i), amount: f(/betrag|amount/i, /umsatz|summe/i) };
+  // Empfänger zuerst; eine getrennte Auftraggeber-Spalte (DKB) gilt nur für Eingänge. Betrag exakt vor „Ursprungsbetrag“ (Sparkasse).
+  const party = f(/beg(ü|ue|u)nstigt/i, /empf(ä|ae|a)nger/i, /partner name|payee|name/i, /zahlungspflichtig|auftraggeber/i), payer = f(/zahlungspflichtig|auftraggeber/i);
+  return { date: f(/buchungstag|buchungsdatum|^buchung$|booking date/i, /^(datum|date)\b/i, /datum|date/i, /valuta|wertstellung/i), desc: f(/verwendung|zweck/i, /payment reference/i, /beschreib|description/i, /buchungstext/i), party, payer: payer === party ? -1 : payer, amount: f(/^\s*(betrag|amount)\b/i, /betrag|amount/i, /umsatz|summe/i) };
 }
+// Kopfzeile = die Zeile (unter den ersten 40) mit den meisten erkannten Spalten; Vorspann-Zeilen (ING, DKB, comdirect) fallen so heraus.
+function findHeader(rows) { let hi = 0, best = -1; rows.slice(0, 40).forEach((r, i) => { const d = detectCols(r); if (d.date < 0 || d.amount < 0) return; const sc = Object.values(d).filter(x => x >= 0).length; if (sc > best) { best = sc; hi = i; } }); return hi; }
 const CATS = [[/miete|nebenkosten|strom|gas|wasser/i, 'Wohnen'], [/rewe|edeka|aldi|lidl|netto|penny|kaufland|supermarkt/i, 'Lebensmittel'], [/aral|shell|esso|tank|deutsche bahn|\bdb\b|bvg|mvg|ticket/i, 'Mobilität'], [/versicherung|allianz|huk|ergo/i, 'Versicherung'], [/netflix|spotify|disney|amazon prime|abo/i, 'Abos'], [/apotheke|arzt|praxis/i, 'Gesundheit'], [/gehalt|lohn|salary/i, 'Gehalt']];
 function catGuess(t) { const c = CATS.find(([re]) => re.test(t)); return c ? c[1] : 'Sonstiges'; }
 function importTx(rows, map) {
@@ -649,7 +653,9 @@ function importTx(rows, map) {
   for (const r of rows) {
     const amt = deNum(r[map.amount]), date = anyDate(r[map.date]);
     if (!date || isNaN(amt) || !amt) { bad++; continue; }
-    const desc = [map.party >= 0 ? r[map.party] : '', map.desc >= 0 ? r[map.desc] : ''].map(x => (x || '').trim()).filter(Boolean).join(' – ').slice(0, 120) || 'Umsatz';
+    const pc = amt > 0 && map.payer >= 0 ? map.payer : map.party; let party = (pc >= 0 ? r[pc] : '') || '', text = (map.desc >= 0 ? r[map.desc] : '') || '';
+    if (!party.trim()) { const m = text.match(/(?:Auftraggeber|Empf(?:ä|ae)nger):\s*(.+?)\s+Buchungstext:\s*(.*)$/i); if (m) { party = m[1]; text = m[2]; } } // comdirect: Name steht im Buchungstext
+    const desc = [party, text].map(x => x.trim()).filter(Boolean).join(' – ').slice(0, 120) || 'Umsatz';
     const tx = { date, desc, amount: Math.abs(amt), kind: amt > 0 ? 'Einnahme' : 'Ausgabe', cat: catGuess(desc) };
     if (have.has(key(tx))) { skipped++; continue; } have.add(key(tx)); S.data.tx.push({ id: uid(), ...tx }); added++;
   }
@@ -657,12 +663,12 @@ function importTx(rows, map) {
 }
 function csvDialog() {
   modal(`<h3>Kontoauszug importieren (CSV)</h3><p class="muted small">CSV-Export aus dem Online-Banking wählen. Die Datei wird nur in diesem Browser gelesen. Doppelte Umsätze werden übersprungen.</p><input type="file" id="csvf" accept=".csv,text/csv,.txt"><div id="csvm" style="margin-top:10px"></div><div class="toolbar" style="margin-top:10px"><button class="btn primary" id="csvgo" disabled>Importieren</button><button class="btn" onclick="closeModal()">Abbrechen</button></div>`);
-  let rows = [];
+  let rows = [], auto = {};
   $('#csvf').onchange = async e => { const f = e.target.files[0]; if (!f) return; const buf = await f.arrayBuffer(); let txt = new TextDecoder('utf-8').decode(buf); if (txt.includes('\uFFFD')) txt = new TextDecoder('windows-1252').decode(buf);
-    rows = parseCSV(txt); const hi = Math.max(0, rows.findIndex(r => { const d = detectCols(r); return d.date >= 0 && d.amount >= 0; })); const head = rows[hi] || []; rows = rows.slice(hi + 1); const d = detectCols(head);
+    rows = parseCSV(txt); const hi = findHeader(rows); const head = rows[hi] || []; rows = rows.slice(hi + 1); const d = detectCols(head); auto = d;
     const sel = (k, l) => `<label>${l}<select data-map="${k}"><option value="-1">–</option>${head.map((h, i) => `<option value="${i}" ${d[k] === i ? 'selected' : ''}>${esc(h)}</option>`).join('')}</select></label>`;
     $('#csvm').innerHTML = `<div class="fgrid">${sel('date', 'Datum')}${sel('amount', 'Betrag')}${sel('party', 'Empfänger / Auftraggeber')}${sel('desc', 'Verwendungszweck')}</div><p class="muted small">${rows.length} Zeilen gefunden.</p>`; $('#csvgo').disabled = false; };
-  $('#csvgo').onclick = () => { const map = {}; document.querySelectorAll('[data-map]').forEach(s => map[s.dataset.map] = +s.value); if (map.date < 0 || map.amount < 0) return toast('Bitte Datum und Betrag zuordnen'); const r = importTx(rows, map); closeModal(); render(); toast(`${r.added} importiert, ${r.skipped} doppelt, ${r.bad} ohne Datum/Betrag`); };
+  $('#csvgo').onclick = () => { const map = { payer: -1, ...auto }; document.querySelectorAll('[data-map]').forEach(s => map[s.dataset.map] = +s.value); if (map.date < 0 || map.amount < 0) return toast('Bitte Datum und Betrag zuordnen'); const r = importTx(rows, map); closeModal(); render(); toast(`${r.added} importiert, ${r.skipped} doppelt, ${r.bad} ohne Datum/Betrag`); };
 }
 /* ---------- Abo-Erkennung aus Umsätzen ---------- */
 function payee(desc) { return String(desc || '').split(' – ')[0].toLowerCase().replace(/\b(gmbh|ag|se|kg|ltd|inc|co|mbh|sarl|b\.v\.)\b|[^a-zäöüß0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); }
@@ -831,4 +837,4 @@ function fixEnValues() {
 }
 fixEnValues(); const recMade = runRecurring(); runRules(); render(); notifyDue(); if (recMade) toast(recMade + ' wiederkehrende Rechnungen erstellt');
 if (navigator.storage?.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => { });
-window.NEXUS = { S: () => S, csvMap, csvImportRows, csvExport, dupInvoice, runRecurring, fixEnValues, mergeBackup, dunMail, monthTotals, moveOrder, searchAll, palette, applyProfile, PROFILES, budgetStatus, findRecurring, txHints, payee, deadlines, toIcs, parseCSV, deNum, anyDate, detectCols, catGuess, importTx, flightComp, skillPlan, oppScore, tenderFit, supplyPlan, revenuePlan, runRules, extractContract, classify, contractDates, invTotal, packList, loadDemo, clearDemo, margin };
+window.NEXUS = { S: () => S, csvMap, csvImportRows, csvExport, dupInvoice, runRecurring, fixEnValues, mergeBackup, dunMail, monthTotals, moveOrder, searchAll, palette, applyProfile, PROFILES, budgetStatus, findRecurring, txHints, payee, deadlines, toIcs, parseCSV, deNum, anyDate, detectCols, findHeader, catGuess, importTx, flightComp, skillPlan, oppScore, tenderFit, supplyPlan, revenuePlan, runRules, extractContract, classify, contractDates, invTotal, packList, loadDemo, clearDemo, margin };
