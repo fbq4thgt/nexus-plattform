@@ -114,7 +114,7 @@ const M = {
 const AREAS = [
   ['ÜBERSICHT', 'blue', [['dashboard', 'Dashboard'], ['inbox', 'Posteingang (KI-Backoffice)']]],
   ['NEXUS LIFE', 'blue', [['tx', 0], ['forecast', 'Finanz-Prognose'], ['contracts', 0], ['home', 0], ['properties', 0], ['pets', 0], ['trips', 0], ['tasks', 0], ['docs', 0], ['goals', 0], ['family', 0], ['claims', 0], ['skills', 0], ['estate', 0]]],
-  ['NEXUS BUSINESS', 'green', [['customers', 0], ['orders', 0], ['board', 'Auftrags-Board'], ['invoices', 'Angebote & Rechnungen'], ['services', 0], ['employees', 0], ['shifts', 'Schichtplan'], ['stock', 0], ['reorder', 'Bestellvorschläge'], ['supplierPrices', 0], ['supply', 'SupplyRadar – Preisvergleich'], ['profit', 'Gewinnanalyse'], ['revenue', 'RevenuePilot – Szenarien'], ['opps', 0], ['tenders', 0], ['industry', 'Branchenvorlagen']]],
+  ['NEXUS BUSINESS', 'green', [['customers', 0], ['orders', 0], ['board', 'Auftrags-Board'], ['portfolio', 'Produktportfolio'], ['invoices', 'Angebote & Rechnungen'], ['services', 0], ['employees', 0], ['shifts', 'Schichtplan'], ['stock', 0], ['reorder', 'Bestellvorschläge'], ['supplierPrices', 0], ['supply', 'SupplyRadar – Preisvergleich'], ['profit', 'Gewinnanalyse'], ['revenue', 'RevenuePilot – Szenarien'], ['opps', 0], ['tenders', 0], ['industry', 'Branchenvorlagen']]],
   ['NEXUS MARKET', 'purple', [['market', 'Erweiterungen'], ['develop', 'Für Entwickler']]],
   ['NEXUS PARTNERS', 'yellow', [['partners', 0], ['conversions', 0], ['links', 'Links & White-Label']]],
   ['PLATTFORM', 'gray', [['automation', 'NEXUS Automation'], ['agents', 'NEXUS AI Agents'], ['id', 'NEXUS ID & Lizenzen'], ['settings', 'Einstellungen & Teilen']]],
@@ -492,6 +492,53 @@ V.reorder = () => {
 };
 const STAGES = ['Anfrage', 'Angebot', 'Auftrag', 'In Arbeit', 'Abgeschlossen', 'Verloren'];
 function moveOrder(id, status) { const o = S.data.orders.find(x => x.id === id); if (!o || !STAGES.includes(status)) return false; o.status = status; save(); return true; }
+/* ---------- Produktportfolio: Produkte aus mehreren Shops und Marken (nur Anzeige; Quelle bleibt das eigene System) ---------- */
+const PSTAGE = [['IDEA', 'Idee', 'p-amber'], ['DEV', 'In Arbeit', 'p-amber'], ['PUBLISHED', 'Veröffentlicht', 'p-green'], ['BLOCKED', 'Blockiert', 'p-red'], ['ARCHIVED', 'Archiv', '']];
+const pStage = s => s === 'IMPROVE' || s === 'QA' ? 'DEV' : PSTAGE.some(x => x[0] === s) ? s : 'DEV';
+const pPill = st => { const c = st === 'PUBLISHED' || st === 'APPROVED' ? 'p-green' : /BLOCK|REJECT/.test(st) ? 'p-red' : 'p-amber'; return c; };
+// Prüft und vereinheitlicht eine Portfolio-Datei; wirft bei falschem Format.
+function portfolioCheck(j) {
+  if (!j || j.v !== 1 || !Array.isArray(j.products)) throw new Error('Keine NEXUS-Portfolio-Datei');
+  j.products = j.products.filter(p => p && p.id && p.name).map(p => ({ ...p, platforms: p.platforms || {}, stage: pStage(p.stage) }));
+  j.accounts = Array.isArray(j.accounts) ? j.accounts : []; return j;
+}
+function portfolioFilter(P, f) {
+  const q = (f.q || '').toLowerCase();
+  return P.products.filter(p => (!f.brand || p.brand === f.brand) && (!f.stage || p.stage === f.stage) && (!f.plat || (p.platforms[f.plat] || {}).status === 'PUBLISHED' || (f.plat === 'DS24' && p.ds24))
+    && (!q || [p.id, p.name, p.category, p.next, p.brand].some(v => String(v || '').toLowerCase().includes(q))));
+}
+function portfolioCsv(rows) {
+  const plat = p => Object.entries(p.platforms).map(([k, v]) => k + ':' + v.status).join(' ');
+  return '\uFEFF' + [['ID', 'Name', 'Marke', 'Konto', 'Stufe', 'Preis', 'Plattformen', 'Digistore24', 'Verkäufe', 'Nächster Schritt'], ...rows.map(p => [p.id, p.name, p.brand, p.account, p.stage, p.price ?? '', plat(p), p.ds24 ? p.ds24.status || '' : '', p.sales ?? '', p.next || ''])].map(r => r.map(csvCell).join(';')).join('\r\n');
+}
+const PDEMO = { v: 1, generated: '', accounts: [{ id: 'SHOP_A', brand: 'Marke A', name: 'Shop Marke A', products: 3, live: 2, sales_total: 14 }, { id: 'SHOP_B', brand: 'Marke B', name: 'Shop Marke B', products: 2, live: 0, sales_total: 0 }],
+  products: [{ id: 'A-1', name: 'Budget-Vorlage', brand: 'Marke A', account: 'SHOP_A', stage: 'PUBLISHED', price: 12, platforms: { GR: { status: 'PUBLISHED' }, ET: { status: 'DRAFT' } }, sales: 9, next: 'Etsy-Bilder fertig machen' },
+    { id: 'A-2', name: 'Reiseplaner', brand: 'Marke A', account: 'SHOP_A', stage: 'PUBLISHED', price: 9, platforms: { GR: { status: 'PUBLISHED' } }, sales: 5, next: '' },
+    { id: 'A-3', name: 'Rezeptbuch', brand: 'Marke A', account: 'SHOP_A', stage: 'DEV', price: 15, platforms: {}, next: 'Kapitel 3 schreiben' },
+    { id: 'B-1', name: 'Hochzeitsplaner', brand: 'Marke B', account: 'SHOP_B', stage: 'DEV', price: 19, platforms: { GR: { status: 'DRAFT' } }, next: 'Test in Google Sheets' },
+    { id: 'B-2', name: 'Umzugs-Checkliste', brand: 'Marke B', account: 'SHOP_B', stage: 'IDEA', platforms: {}, next: 'Nachfrage prüfen' }], platforms: { GR: 'Gumroad', ET: 'Etsy' }, demo: true };
+V.portfolio = () => {
+  const P = S.portfolio, f = V.portfolio.f ||= { brand: '', stage: '', plat: '', q: '' }, local = /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+  const load = `<label class="btn" style="flex-direction:row">Portfolio-Datei laden<input type="file" id="pfImp" accept=".json" hidden></label>${local ? '<button class="btn" id="pfSync">Aktualisieren</button><a class="btn" href="/">Klassische Ansicht</a>' : ''}`;
+  if (!P) return `<div class="panel"><h3>Produktportfolio</h3><p class="muted">Alle Produkte aus mehreren Shops und Marken an einem Ort: Stand je Plattform, Preise, Verkäufe, nächster Schritt – als Liste oder Board, mit Suche (Strg+K) und CSV-Export. Die Daten kommen als Datei aus deinem eigenen System und bleiben in diesem Browser; NEXUS ändert dort nichts.</p><div class="toolbar">${load}<button class="btn" id="pfDemo">Beispiel ansehen</button></div></div>`;
+  const rows = portfolioFilter(P, f), brands = [...new Set(P.products.map(p => p.brand))], plats = Object.keys(P.platforms || {}).filter(k => P.products.some(p => (p.platforms[k] || {}).status === 'PUBLISHED'));
+  const opt = (v, l, cur) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`;
+  const plat = p => Object.entries(p.platforms).map(([k, v]) => `<span class="pill ${pPill(v.status)}" title="${esc((P.platforms || {})[k] || k)}">${v.url ? `<a href="${esc(v.url)}" target="_blank" rel="noopener" style="color:inherit">${esc(k)}</a>` : esc(k)} ${esc(String(v.status || '').toLowerCase())}</span>`).join(' ') + (p.ds24 ? ` <span class="pill ${pPill(String(p.ds24.status || '').split(' ')[0])}" title="Digistore24">DS24 ${esc(String(p.ds24.status || '').split(' ')[0].toLowerCase())}</span>` : '');
+  const stageL = s => (PSTAGE.find(x => x[0] === s) || [s, s])[1];
+  const money = (a) => a.revenue_30d_usd != null ? '$' + a.revenue_30d_usd : a.revenue_total_usd != null ? '$' + a.revenue_total_usd : a.revenue_total_eur != null ? eur(a.revenue_total_eur) : '–';
+  const head = `<div class="cards">${P.accounts.map(a => `<div class="card"><div class="k">${esc(a.name || a.id)}</div><div class="v">${a.live ?? 0} / ${a.products ?? 0}</div><div class="s">live / Produkte · Verkäufe ${a.sales_30d ?? a.sales_total ?? '–'}${a.sales_30d != null ? ' (30 T)' : ''} · Umsatz ${money(a)}</div></div>`).join('')}</div>
+  <p class="muted small">${P.demo ? 'Beispieldaten. ' : ''}${P.generated ? 'Stand der Daten: ' + esc(P.generated.replace('T', ' ').slice(0, 16)) + '. ' : ''}${P.last_sales_check ? 'Letzter Verkaufs-Check: ' + esc(P.last_sales_check) + '. ' : ''}${P.rule ? esc(P.rule) : ''}</p>
+  <div class="toolbar">${load}<button class="btn" id="pfCsv">CSV exportieren</button><button class="btn ${V.portfolio.board ? '' : 'primary'}" data-pfmode="0">Liste</button><button class="btn ${V.portfolio.board ? 'primary' : ''}" data-pfmode="1">Board</button></div>
+  <div class="toolbar"><select id="pfBrand" style="width:auto">${opt('', 'Alle Marken', f.brand)}${brands.map(b => opt(b, b, f.brand)).join('')}</select><select id="pfStage" style="width:auto">${opt('', 'Alle Stufen', f.stage)}${PSTAGE.map(x => opt(x[0], x[1], f.stage)).join('')}</select><select id="pfPlat" style="width:auto">${opt('', 'Alle Plattformen', f.plat)}${plats.map(k => opt(k, 'live auf ' + ((P.platforms || {})[k] || k), f.plat)).join('')}${P.products.some(p => p.ds24) ? opt('DS24', 'mit Digistore24', f.plat) : ''}</select><input id="pfQ" placeholder="Suchen: ID, Name, Notiz …" value="${esc(f.q)}" style="max-width:260px"><span class="muted small">${rows.length} von ${P.products.length}</span></div>`;
+  if (V.portfolio.board) return head + `<div class="board" style="display:grid;grid-template-columns:repeat(${PSTAGE.length},minmax(180px,1fr));gap:10px;overflow:auto">${PSTAGE.map(([k, l, c]) => { const col = rows.filter(p => p.stage === k); return `<div class="panel" style="padding:10px"><h3 style="margin:0 0 8px">${l} <span class="pill ${c}">${col.length}</span></h3>${col.map(p => `<div class="card" style="display:flex;flex-direction:column;gap:4px;margin-bottom:8px"><b>${esc(p.name)}</b><span class="muted small">${esc(p.id)} · ${esc(p.brand)}${p.price != null ? ' · ' + esc(String(p.price)) + ' ' + esc(p.currency || '') : ''}</span><span>${plat(p)}</span></div>`).join('') || '<p class="muted small">–</p>'}</div>`; }).join('')}</div>`;
+  return head + `<div class="panel" style="padding:0;overflow:auto"><table><thead><tr><th>ID</th><th>Produkt</th><th>Marke</th><th>Stufe</th><th>Preis</th><th>Plattformen</th><th>Nächster Schritt</th></tr></thead><tbody>${rows.map(p => `<tr><td data-l="ID">${esc(p.id)}</td><td data-l="Produkt">${esc(p.name)}<br><span class="muted small">${esc(p.kind || '')}${p.category ? ' · ' + esc(p.category) : ''}</span></td><td data-l="Marke">${esc(p.brand)}</td><td data-l="Stufe"><span class="pill ${(PSTAGE.find(x => x[0] === p.stage) || [])[2] || ''}">${stageL(p.stage)}</span></td><td data-l="Preis">${p.price != null ? esc(String(p.price)) + ' ' + esc(p.currency || '') : '–'}</td><td data-l="Plattformen">${plat(p) || '–'}</td><td data-l="Nächster Schritt" class="small">${esc(String(p.next || '').slice(0, 140))}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">Keine Treffer.</td></tr>'}</tbody></table></div>`;
+};
+// Lokal (Portfolio-Manager-Server): Daten direkt neben der App; öffentlich gibt es keine Datei.
+async function portfolioSync(quiet) {
+  if (!/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) return false;
+  try { const r = await fetch('portfolio.json', { cache: 'no-store' }); if (!r.ok) return false; S.portfolio = portfolioCheck(await r.json()); save(); if (route() === 'portfolio') render(); if (!quiet) toast('Portfolio aktualisiert'); return true; }
+  catch (e) { if (!quiet) toast('Portfolio nicht geladen'); return false; }
+}
 V.board = () => {
   if (!PLANS[S.plan].business) return businessGate();
   return `<p class="muted small">Karten zwischen den Spalten ziehen oder mit ← → verschieben. Summe je Spalte = Auftragswert.</p><div class="board" style="display:grid;grid-template-columns:repeat(${STAGES.length},minmax(180px,1fr));gap:10px;overflow:auto">${STAGES.map(st => { const os = S.data.orders.filter(o => (o.status || 'Anfrage') === st); return `<div class="panel col" data-col="${st}" style="padding:10px;min-height:200px"><div style="display:flex;justify-content:space-between"><b>${esc(st)}</b><span class="muted small">${os.length}</span></div><div class="muted small" style="margin-bottom:8px">${eur(os.reduce((a, o) => a + num(o.value), 0))}</div>${os.map(o => { const m = margin(o), i = STAGES.indexOf(st); return `<div class="card" draggable="true" data-card="${o.id}" style="margin-bottom:8px;cursor:grab;display:flex;flex-direction:column;gap:4px"><b class="small">${esc(o.title)}</b><span class="muted small">${esc(o.customer)}</span><span class="small">${eur(o.value)} · <span class="pill ${m.pct < S.settings.minMargin ? 'p-red' : 'p-green'}">${m.pct.toFixed(0)} %</span></span><span>${i > 0 ? `<button class="btn sm" data-mv="${o.id}|${STAGES[i - 1]}" aria-label="zurück">←</button>` : ''} ${i < STAGES.length - 1 ? `<button class="btn sm" data-mv="${o.id}|${STAGES[i + 1]}" aria-label="weiter">→</button>` : ''}</span></div>`; }).join('')}</div>`; }).join('')}</div>`;
@@ -660,6 +707,7 @@ function searchAll(q) {
     const def = modDef(mod); if (def.ext && !has(def.ext)) continue;
     for (const r of S.data[mod] || []) if (Object.values(r).some(v => typeof v === 'string' && v.toLowerCase().includes(q))) out.push({ kind: 'row', label: rowLabel(mod, r), sub: T(def.t), mod, id: r.id });
   }
+  for (const p of S.portfolio ? S.portfolio.products : []) if ((p.id + ' ' + p.name).toLowerCase().includes(q)) out.push({ kind: 'action', label: p.id + ' · ' + p.name, sub: p.brand, fn: () => { V.portfolio.f = { brand: '', stage: '', plat: '', q: p.id }; location.hash = '#/portfolio'; render(); } });
   for (const i of S.data.invoices) if ((i.no + ' ' + i.customer).toLowerCase().includes(q)) out.push({ kind: 'row', label: i.no + ' · ' + i.customer, sub: T(i.type), inv: i.id });
   return out.slice(0, 30);
 }
@@ -712,6 +760,13 @@ function render() {
 function bind() {
   const on = (sel, fn) => document.querySelectorAll(sel).forEach(el => el.addEventListener(el.tagName === 'INPUT' || el.tagName === 'SELECT' ? 'change' : 'click', fn));
   const r = route();
+  on('#pfImp', e => { const fl = e.currentTarget.files[0]; if (!fl) return; fl.text().then(t => { try { S.portfolio = portfolioCheck(JSON.parse(t)); save(); render(); toast(S.portfolio.products.length + ' Produkte geladen'); } catch (err) { toast('Keine NEXUS-Portfolio-Datei'); } }); });
+  on('#pfDemo', () => { S.portfolio = portfolioCheck(JSON.parse(JSON.stringify(PDEMO))); save(); render(); });
+  on('#pfSync', () => portfolioSync(false));
+  on('#pfCsv', () => download(`nexus-portfolio-${today()}.csv`, portfolioCsv(portfolioFilter(S.portfolio, V.portfolio.f)), 'text/csv'));
+  on('[data-pfmode]', e => { V.portfolio.board = e.currentTarget.dataset.pfmode === '1'; render(); });
+  [['#pfBrand', 'brand'], ['#pfStage', 'stage'], ['#pfPlat', 'plat']].forEach(([sel, k]) => on(sel, e => { V.portfolio.f[k] = e.currentTarget.value; render(); }));
+  if ($('#pfQ')) $('#pfQ').addEventListener('input', e => { V.portfolio.f.q = e.target.value; const pos = e.target.selectionStart; render(); const q = $('#pfQ'); q.focus(); q.setSelectionRange(pos, pos); });
   on('#modCsvExp', () => download(`nexus-${r}-${today()}.csv`, csvExport(r), 'text/csv'));
   on('#modCsvImp', e => { const fl = e.currentTarget.files[0]; if (!fl) return; fl.arrayBuffer().then(buf => { let t = new TextDecoder('utf-8').decode(buf); if (t.includes('\uFFFD')) t = new TextDecoder('windows-1252').decode(buf); const n = csvImportRows(r, t.replace(/^\uFEFF/, '')); toast(n < 0 ? 'Keine passenden Spalten gefunden' : n + ' Einträge importiert'); render(); }); });
   on('#add', () => editRow(r)); on('[data-edit]', e => editRow(r, e.currentTarget.dataset.edit));
@@ -778,6 +833,6 @@ function fixEnValues() {
   S.data.invoices.forEach(i => fix(i, 'status', ['offen', 'angenommen', 'abgelehnt', 'bezahlt', 'storniert']));
   if (n) save(); return n;
 }
-fixEnValues(); const recMade = runRecurring(); runRules(); render(); notifyDue(); if (recMade) toast(recMade + ' wiederkehrende Rechnungen erstellt');
+fixEnValues(); portfolioSync(true); const recMade = runRecurring(); runRules(); render(); notifyDue(); if (recMade) toast(recMade + ' wiederkehrende Rechnungen erstellt');
 if (navigator.storage?.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => { });
-window.NEXUS = { S: () => S, csvMap, csvImportRows, csvExport, dupInvoice, runRecurring, fixEnValues, mergeBackup, dunMail, monthTotals, moveOrder, searchAll, palette, applyProfile, PROFILES, budgetStatus, findRecurring, txHints, payee, deadlines, toIcs, parseCSV, deNum, anyDate, detectCols, findHeader, catGuess, importTx, flightComp, skillPlan, oppScore, tenderFit, supplyPlan, revenuePlan, runRules, extractContract, classify, contractDates, invTotal, packList, loadDemo, clearDemo, margin };
+window.NEXUS = { S: () => S, csvMap, csvImportRows, csvExport, dupInvoice, runRecurring, portfolioCheck, portfolioFilter, portfolioCsv, PDEMO, fixEnValues, mergeBackup, dunMail, monthTotals, moveOrder, searchAll, palette, applyProfile, PROFILES, budgetStatus, findRecurring, txHints, payee, deadlines, toIcs, parseCSV, deNum, anyDate, detectCols, findHeader, catGuess, importTx, flightComp, skillPlan, oppScore, tenderFit, supplyPlan, revenuePlan, runRules, extractContract, classify, contractDates, invTotal, packList, loadDemo, clearDemo, margin };

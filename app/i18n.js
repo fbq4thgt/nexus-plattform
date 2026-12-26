@@ -43,6 +43,8 @@ const NX_LANG = localStorage.getItem('nexus.lang') || ((navigator.language || 'd
     [/^: (\d+) Abbuchungen, zusammen (.+)$/, (m, n, x) => `: ${n} charges, ${x} in total`],
     [/^: (.+) am (.+) · mögliche Verlängerung um (.+)$/, (m, a, d, r) => `: ${a} on ${d} · may renew around ${r}`],
     [/^Preis (erhöht|gesenkt): (.+)$/, (m, k, x) => `Price ${k === 'erhöht' ? 'increased' : 'decreased'}: ${x}`],
+    [/^(\d+) von (\d+)$/, (m, a, b) => `${a} of ${b}`], [/^live auf (.+)$/, (m, x) => `live on ${x}`], [/^(\d+) Produkte geladen$/, (m, n) => `${n} products loaded`],
+    [/^Verkäufe (\S+)( \(30 T\))?$/, (m, n, t) => `Sales ${n}${t ? ' (30 d)' : ''}`], [/^Umsatz (.+)$/, (m, x) => `Revenue ${x}`],
     [/^(\d+) wiederkehrende Rechnungen erstellt$/, (m, n) => `${n} recurring invoices created`],
     [/^(\d+) Einträge importiert$/, (m, n) => `${n} entries imported`],
     [/^Aktiviert: (.+)$/, (m, a) => 'Activated: ' + a],
