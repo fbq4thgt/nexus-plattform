@@ -38,6 +38,7 @@ const NX_LANG = localStorage.getItem('nexus.lang') || ((navigator.language || 'd
     [/^([\d,]+) € einmalig$/, (m, a) => `€${a.replace(',', '.')} one-off`], [/^unter (\d+) % Marge$/, (m, n) => `below ${n} % margin`],
     [/^Letztes Backup vor (\d+) Tagen\.$/, (m, n) => `Last backup ${n} days ago.`],
     [/^Eingerichtet: (.+)$/, (m, a) => 'Set up: ' + t(a)],
+    [/^(\d+) Einträge hinzugefügt$/, (m, n) => `${n} entries added`],
     [/^Aktiviert: (.+)$/, (m, a) => 'Activated: ' + a],
   ];
   function pat(s) { const k = s.trim(); for (const [re, f] of P) { const m = k.match(re); if (m) { const r = f(...m); if (r) return s.replace(k, r); } } const sp = k.includes(' · ') && parts(k, ' · '); return sp ? s.replace(k, sp) : null; }
