@@ -168,7 +168,7 @@ async function checkKey(key) {
     let j; try { j = await gumVerify(c.id, key); } catch (e) { net = true; continue; }
     if (!j || !j.success) continue;
     const pu = j.purchase || {};
-    if (pu.refunded || pu.chargebacked || pu.disputed) return { ok: false, why: 'refund' };
+    if (pu.refunded || pu.chargebacked || (pu.disputed && !pu.dispute_won)) return { ok: false, why: 'refund' };
     const l = p === 'main' ? { t: tierOf(pu.variants) } : { x: addonOf(pu.variants) };
     return (l.t || l.x) ? { ok: true, lic: { ...l, k: key, at: Date.now() } } : { ok: false, why: 'unknown' };
   }
