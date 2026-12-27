@@ -584,7 +584,7 @@ V.industry = () => {
 V.inbox = () => `<div class="panel"><h3>Posteingang</h3><p class="muted small">E-Mail, Anfrage oder Rechnung als Text einfügen. Der Backoffice-Agent erkennt die Art, Beträge, Daten und den Absender und legt den passenden Vorgang an. Ohne API-Schlüssel arbeitet er mit festen Regeln, mit Schlüssel zusätzlich mit KI.</p>
   <textarea id="inText" rows="7" placeholder="Hallo, könnten Sie mir bitte ein Angebot für den Austausch unserer Heizungspumpe machen? Termin wäre ab dem 12.01.2027 möglich. Viele Grüße Jana Berger, jana@example.com"></textarea>
   <div class="toolbar" style="margin-top:10px"><button class="btn primary" id="inGo">Erkennen</button>${S.settings.apiKey ? '<button class="btn" id="inAI">Mit KI zusammenfassen</button>' : ''}</div><div id="inOut"></div></div>
-  <div class="panel"><h3>Verlauf</h3>${S.data.inbox.slice().reverse().slice(0, 20).map(x => `<div style="padding:6px 0;border-bottom:1px solid #232835"><span class="pill p-blue">${esc(x.type)}</span> ${esc(x.text.slice(0, 120))}… <span class="muted small">→ ${esc(x.result)}</span></div>`).join('') || '<p class="muted">Noch nichts verarbeitet.</p>'}</div>`;
+  <div class="panel"><h3>Verlauf</h3>${S.data.inbox.slice().reverse().slice(0, 20).map(x => `<div style="padding:6px 0;border-bottom:1px solid #232835"><span class="pill p-blue">${esc(x.type)}</span> ${esc(String(x.text || "").slice(0, 120))}… <span class="muted small">→ ${esc(x.result)}</span></div>`).join('') || '<p class="muted">Noch nichts verarbeitet.</p>'}</div>`;
 function processInbox(text) {
   const c = classify(text); let result = '';
   if (c.type === 'Anfrage') {
