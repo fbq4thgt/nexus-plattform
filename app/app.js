@@ -22,7 +22,12 @@ const dueP = s => { const d = daysUntil(s); if (d === null) return ''; const c =
 const PRIV = ['finance_ai', 'realestate', 'petpro', 'travel', 'claims', 'skills', 'estate'];
 const BIZX = ['scheduler', 'invoice_auto', 'supply', 'opps', 'tenders', 'revpilot', 'inv_intel'];
 const TIERS = { free: { n: 'Free', p: '0 €', d: 'LIFE-Grundfunktionen' }, plus: { n: 'Plus', p: '19 €', d: 'LIFE + alle 7 privaten Add-ons' }, business: { n: 'Business', p: '49 €', d: 'BUSINESS-Bereich + alle 7 Business-Add-ons' }, complete: { n: 'Komplett', p: '69 €', d: 'Alles: LIFE, BUSINESS und alle 14 Add-ons' } };
-const SHOP = { main: { id: 'rwYsX3qbFqmOB4sKge64XA==', url: 'https://hektarson.gumroad.com/l/nexus' }, addons: { id: 'OxpbO_pleXpXjqxsItOusA==', url: 'https://hektarson.gumroad.com/l/nexus-addons' } };
+const SHOP = { main: { id: 'rwYsX3qbFqmOB4sKge64XA==', url: 'https://hektarson.gumroad.com/l/nexus' }, addons: { id: 'OxpbO_pleXpXjqxsItOusA==', url: 'https://hektarson.gumroad.com/l/nexus-addons' },
+  // Digistore24-Bestellformulare (PayPal, Klarna, Lastschrift; Seite deutsch)
+  ds24: { plus: 'https://www.checkout-ds24.com/product/802808', business: 'https://www.checkout-ds24.com/product/802811', complete: 'https://www.checkout-ds24.com/product/802821', finance_ai: 'https://www.checkout-ds24.com/product/802828', realestate: 'https://www.checkout-ds24.com/product/802839', petpro: 'https://www.checkout-ds24.com/product/802842', travel: 'https://www.checkout-ds24.com/product/802851', claims: 'https://www.checkout-ds24.com/product/802867', skills: 'https://www.checkout-ds24.com/product/802872', estate: 'https://www.checkout-ds24.com/product/802877' },
+  // Eigene Gumroad-Seite je privatem Add-on (Lizenz = genau dieses Add-on)
+  single: { finance_ai: { id: 'SspWw6StX9hBioc21BChDA==', url: 'https://hektarson.gumroad.com/l/nexus-finance-forecast' }, realestate: { id: 'UL5B_VNOqTIvinTWHHgxtQ==', url: 'https://hektarson.gumroad.com/l/nexus-real-estate-manager' }, petpro: { id: 'vt8KeYkwoPHzrWh1uFfLzQ==', url: 'https://hektarson.gumroad.com/l/nexus-pet-care-pro' }, travel: { id: 'gnsvjU1Hq6QyZjDJ0dqxvg==', url: 'https://hektarson.gumroad.com/l/nexus-travel-assistant' }, claims: { id: 'sNT-XXF32NlQZb1CfYkqtw==', url: 'https://hektarson.gumroad.com/l/nexus-claimdesk' }, skills: { id: '8uqC4sHFAgiMBQnJef54Hw==', url: 'https://hektarson.gumroad.com/l/nexus-skillforge' }, estate: { id: 'rb3gDg0XYZlevwAHrECl3A==', url: 'https://hektarson.gumroad.com/l/nexus-digitalestate' } } };
+const addonBuy = e => SHOP.single[e.id]?.url || buyUrl(SHOP.addons, e.n);
 const TRIAL_DAYS = 7;
 const EXT = [
   { id: 'finance_ai', n: 'Finance Forecast', buyer: 'Privatpersonen und Unternehmen', price: '3,99 € einmalig (oder in Plus/Komplett)', d: 'Ausgaben nach Kategorien, Monatsvergleich und Prognose für das Monatsende.', unlock: ['forecast'] },
@@ -30,7 +35,7 @@ const EXT = [
   { id: 'petpro', n: 'Pet Care Pro', buyer: 'Haustierbesitzer', price: '3,99 € einmalig (oder in Plus/Komplett)', d: 'Impf- und Tierarzterinnerungen automatisch als Aufgabe.', unlock: ['rule:vaccineDue'] },
   { id: 'scheduler', n: 'Employee Scheduler', buyer: 'Unternehmen', price: 'in Business/Komplett', d: 'Wochen-Schichtplan mit Stunden, Kosten und Überstundenwarnung.', unlock: ['shifts'] },
   { id: 'invoice_auto', n: 'Invoice Automation', buyer: 'Selbstständige', price: 'in Business/Komplett', d: 'Angebot → Rechnung mit einem Klick, Mahnaufgaben bei überfälligen Rechnungen.', unlock: ['rule:invoiceOverdue', 'convert'] },
-  { id: 'travel', n: 'Travel Assistant', buyer: 'Reisende', price: '3,99 € einmalig (oder in Plus/Komplett)', d: 'Packliste nach Reisedauer und Reiseart, Budget-Ampel je Reise.', unlock: ['packing'] },
+  { id: 'travel', n: 'Travel Assistant', buyer: 'Reisende', price: '3,99 € einmalig (oder in Plus/Komplett)', d: 'Packliste nach Reisedauer und Reiseart – per Klick oder automatisch für jede neue Reise.', unlock: ['packing'] },
   { id: 'supply', n: 'SupplyRadar', buyer: 'Handwerk und Händler', price: 'in Business/Komplett', d: 'Lieferantenpreise je Artikel vergleichen: günstigster Anbieter, Ersparnis bei der nächsten Bestellung.', unlock: ['supply'] },
   { id: 'opps', n: 'OpportunityRadar', buyer: 'Selbstständige und Firmen', price: 'in Business/Komplett', d: 'Chancen bewerten: Wert × Wahrscheinlichkeit ÷ Aufwand, gewichtete Pipeline.', unlock: ['opps'] },
   { id: 'tenders', n: 'TenderRadar', buyer: 'Handwerk, Bau, Dienstleister', price: 'in Business/Komplett', d: 'Ausschreibungen mit Abgabefrist, Passung zu deinen Stichwörtern, Erinnerung vor Fristende.', unlock: ['tenders', 'rule:tenderDue'] },
@@ -73,8 +78,8 @@ const M = {
     cols: r => { const w = r.bought && r.warranty ? addMonths(r.bought, num(r.warranty)) : ''; const m = r.maint ? addMonths(r.last || r.bought || today(), num(r.maint)) : ''; return [esc(r.name), esc(r.room), eur(r.price), w ? fmtD(w) + ' ' + dueP(w) : '–', m ? fmtD(m) + ' ' + dueP(m) : '–']; }, h: ['Gegenstand', 'Raum', 'Preis', 'Garantie bis', 'Wartung fällig'] },
   pets: { area: 'LIFE', t: 'Haustiere', f: { name: ['Name'], species: ['Tierart'], birthday: ['Geburtstag', 'date'], vet: ['Tierarzt'], food: ['Futter / Menge'], vaccine: ['Nächste Impfung'], vaccineDue: ['Impfung fällig', 'date'], emergency: ['Notfallinfo', 'textarea'] },
     cols: r => [esc(r.name), esc(r.species), r.birthday ? Math.floor(-daysUntil(r.birthday) / 365.25) + ' J.' : '', esc(r.vet), esc(r.vaccine) + ' ' + (r.vaccineDue ? fmtD(r.vaccineDue) + ' ' + dueP(r.vaccineDue) : '')], h: ['Name', 'Art', 'Alter', 'Tierarzt', 'Impfung'] },
-  trips: { area: 'LIFE', t: 'Reisen', f: { dest: ['Ziel'], from: ['Von', 'date'], to: ['Bis', 'date'], kind: ['Reiseart', sel('Städtereise', 'Strand', 'Wandern', 'Geschäftsreise', 'Winter')], budget: ['Budget €', 'number'], spent: ['Ausgegeben €', 'number'], bookings: ['Buchungen / Bestätigungen', 'textarea'], packing: ['Packliste', 'textarea'] },
-    cols: r => { const p = num(r.budget) ? num(r.spent) / num(r.budget) : 0; return [esc(r.dest), fmtD(r.from) + '–' + fmtD(r.to), dueP(r.from), eur(r.spent) + ' / ' + eur(r.budget) + ` <span class="pill ${p > 1 ? 'p-red' : p > .85 ? 'p-amber' : 'p-green'}">${Math.round(p * 100)} %</span>`]; }, h: ['Ziel', 'Zeitraum', 'Start', 'Budget'] },
+  trips: { area: 'LIFE', t: 'Reisen', f: { dest: ['Reiseziel'], from: ['Von', 'date'], to: ['Bis', 'date'], kind: ['Reiseart', sel('Städtereise', 'Strand', 'Wandern', 'Geschäftsreise', 'Winter')], budget: ['Budget €', 'number'], spent: ['Ausgegeben €', 'number'], bookings: ['Buchungen / Bestätigungen', 'textarea'], packing: ['Packliste', 'textarea'] },
+    cols: r => { const p = num(r.budget) ? num(r.spent) / num(r.budget) : 0; return [esc(r.dest), fmtD(r.from) + '–' + fmtD(r.to), dueP(r.from), eur(r.spent) + ' / ' + eur(r.budget) + ` <span class="pill ${p > 1 ? 'p-red' : p > .85 ? 'p-amber' : 'p-green'}">${Math.round(p * 100)} %</span>`]; }, h: ['Reiseziel', 'Zeitraum', 'Start', 'Budget'] },
   tasks: { area: 'LIFE', t: 'Termine & Aufgaben', f: { title: ['Aufgabe'], due: ['Fällig', 'date'], owner: ['Wer'], done: ['Erledigt', 'checkbox'], source: ['Quelle'] },
     cols: r => [`<input type="checkbox" data-done="${r.id}" ${r.done ? 'checked' : ''}>`, r.done ? `<s>${esc(r.title)}</s>` : esc(r.title), r.due ? fmtD(r.due) + ' ' + (r.done ? '' : dueP(r.due)) : '', esc(r.owner), `<span class="muted">${esc(r.source)}</span>`], h: ['', 'Aufgabe', 'Fällig', 'Wer', 'Quelle'], sort: 'due' },
   docs: { area: 'LIFE', t: 'Dokumente', f: { title: ['Titel'], type: ['Typ', sel('Vertrag', 'Rechnung', 'Garantie', 'Versicherung', 'Ausweis', 'Sonstiges')], date: ['Datum', 'date'], expiry: ['Gültig bis', 'date'], text: ['Inhalt (Text einfügen)', 'textarea'] },
@@ -152,7 +157,7 @@ async function gumVerify(pid, key) {
   return r.json();
 }
 // Digistore24-Schlüssel (NEXUS-…): die Liste liegt bei Digistore24, hier nur gekürzte SHA-256-Hashes → 't:plus' | 'x:finance_ai'.
-// shortcut: eine DS24-Erstattung sperrt den Schlüssel nicht; bei Missbrauch Hash aus ds24keys.json entfernen oder DS24-IPN-Server bauen.
+// DS24-Erstattung: Hash aus ds24keys.json entfernen (tools_src/ds24_revoke.py); die App prüft gespeicherte Schlüssel wöchentlich neu.
 async function ds24Check(key) {
   let m; try { m = await (await fetch('ds24keys.json', { cache: 'no-cache' })).json(); } catch (e) { return { ok: false, why: 'net' }; }
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key.toUpperCase()));
@@ -164,13 +169,13 @@ async function ds24Check(key) {
 async function checkKey(key) {
   if (/^NEXUS-/i.test(key)) return ds24Check(key);
   let net = false;
-  for (const [p, c] of [['main', SHOP.main], ['addons', SHOP.addons]]) {
+  for (const [p, c] of [['main', SHOP.main], ['addons', SHOP.addons], ...Object.entries(SHOP.single)]) {
     if (!c.id) continue;
     let j; try { j = await gumVerify(c.id, key); } catch (e) { net = true; continue; }
     if (!j || !j.success) continue;
     const pu = j.purchase || {};
     if (pu.refunded || pu.chargebacked || (pu.disputed && !pu.dispute_won)) return { ok: false, why: 'refund' };
-    const l = p === 'main' ? { t: tierOf(pu.variants) } : { x: addonOf(pu.variants) };
+    const l = p === 'main' ? { t: tierOf(pu.variants) } : { x: p === 'addons' ? addonOf(pu.variants) : p };
     return (l.t || l.x) ? { ok: true, lic: { ...l, k: key, at: Date.now() } } : { ok: false, why: 'unknown' };
   }
   return { ok: false, why: net ? 'net' : 'none' };
@@ -185,8 +190,8 @@ async function addLicense(key) {
 // Erstattete Käufe beim Start entfernen (höchstens alle 7 Tage je Schlüssel; ohne Netz bleibt alles, wie es ist)
 async function recheckLicenses() {
   for (const l of S.lic || []) {
-    if (l.ds || Date.now() - (l.at || 0) < 7 * 864e5) continue;
-    const r = await checkKey(l.k);
+    if (Date.now() - (l.at || 0) < 7 * 864e5) continue;
+    const r = await checkKey(l.k); // DS24: Erstattung = Hash aus ds24keys.json entfernt → hier 'none'
     if (r.ok) l.at = Date.now(); else if (r.why === 'refund' || r.why === 'none') S.lic = S.lic.filter(x => x !== l);
   }
   save();
@@ -359,7 +364,7 @@ function editRow(mod, id, preset) {
 function modDef(mod) { return M[mod] || S.custom[mod]; }
 const buyUrl = (shop, v) => shop.url + '?variant=' + encodeURIComponent(v); // Gumroad wählt die Version per ?variant= vor
 function buyBtns(kind) { const main = `<a class="btn primary" id="buyMain" href="${buyUrl(SHOP.main, kind === 'biz' ? 'Business' : 'Plus')}" target="_blank" rel="noopener">${kind === 'biz' ? 'Business kaufen (49 €)' : 'Plus kaufen (19 €)'}</a>`; return `${main} <a class="btn" href="#/id">Lizenzschlüssel eingeben</a>${S.trialAt ? '' : ' <button class="btn" id="trialOn">7 Tage kostenlos testen</button>'}`; }
-function lockedView(ext) { const e = EXT.find(x => x.id === ext), priv = PRIV.includes(ext); return `<div class="panel"><h3>🔒 ${esc(e.n)}</h3><p class="muted">${esc(e.d)}</p><p>${priv ? 'Enthalten in NEXUS Plus (19 €) und Komplett (69 €), oder einzeln für 3,99 €. Einmal zahlen, kein Abo.' : 'Enthalten in NEXUS Business (49 €) und Komplett (69 €). Einmal zahlen, kein Abo.'}</p>${buyBtns(priv ? 'plus' : 'biz')}${priv ? ` <a class="btn" href="${buyUrl(SHOP.addons, e.n)}" target="_blank" rel="noopener">Einzeln kaufen (3,99 €)</a>` : ''}${S.trialAt && !trialLeft() ? '<p class="note" style="margin-top:10px">Dein 7-Tage-Test ist abgelaufen.</p>' : ''}<p class="muted small" style="margin-top:10px">Deine Daten bleiben gespeichert und lassen sich jederzeit unter Einstellungen als Backup exportieren.</p></div>`; }
+function lockedView(ext) { const e = EXT.find(x => x.id === ext), priv = PRIV.includes(ext); return `<div class="panel"><h3>🔒 ${esc(e.n)}</h3><p class="muted">${esc(e.d)}</p><p>${priv ? 'Enthalten in NEXUS Plus (19 €) und Komplett (69 €), oder einzeln für 3,99 €. Einmal zahlen, kein Abo.' : 'Enthalten in NEXUS Business (49 €) und Komplett (69 €). Einmal zahlen, kein Abo.'}</p>${buyBtns(priv ? 'plus' : 'biz')}${priv ? ` <a class="btn" href="${addonBuy(e)}" target="_blank" rel="noopener">Einzeln kaufen (3,99 €)</a>` : ''}${NX_LANG === 'de' && SHOP.ds24.plus ? `<p class="small" style="margin-top:8px">Lieber mit PayPal, Klarna oder Lastschrift? Über Digistore24: <a href="${SHOP.ds24[priv ? 'plus' : 'business']}" target="_blank" rel="noopener">${priv ? 'Plus' : 'Business'}</a>${priv && SHOP.ds24[ext] ? ` · <a href="${SHOP.ds24[ext]}" target="_blank" rel="noopener">nur ${esc(e.n)}</a>` : ''}</p>` : ''}${S.trialAt && !trialLeft() ? '<p class="note" style="margin-top:10px">Dein 7-Tage-Test ist abgelaufen.</p>' : ''}<p class="muted small" style="margin-top:10px">Deine Daten bleiben gespeichert und lassen sich jederzeit unter Einstellungen als Backup exportieren.</p></div>`; }
 
 /* ---------- Ansichten ---------- */
 const V = {};
@@ -451,7 +456,7 @@ V.dashboard = () => {
   const backupNote = own && (bAge === null || bAge > 30) ? `<div class="note" style="margin-bottom:14px">${bAge === null ? 'Noch kein Backup.' : 'Letztes Backup vor ' + bAge + ' Tagen.'} Deine Daten liegen nur in diesem Browser. <a class="btn sm" href="#/settings">Backup exportieren</a></div>` : '';
   // Erst nach dem Einstieg (eigene oder Beispieldaten) zeigen, damit Neue zuerst die Begrüßung sehen
   const dcNote = S.settings.noDc || !Object.values(S.data).some(v => Array.isArray(v) && v.length) ? '' : `<div class="note" style="margin-bottom:14px">NEXUS hat einen Discord: Hilfe, Ideen, Updates. <a class="btn sm" href="https://discord.gg/SpCWqRawbZ" target="_blank" rel="noopener">Discord beitreten</a> <button class="btn sm" id="dcHide">Ausblenden</button></div>`;
-  return `${backupNote}${dcNote}${S.demo ? `<div class="note" style="margin-bottom:14px">Beispieldaten aktiv. <button class="btn sm" id="clearDemo">Beispieldaten löschen</button></div>` : (!Object.values(S.data).some(v => Array.isArray(v) && v.length) ? `<div class="panel"><h3>Willkommen bei ${esc(S.brand.name)}</h3><p class="muted">Leg los mit eigenen Daten oder schau dir die Plattform mit Beispieldaten an.</p><button class="btn primary" id="loadDemo">Beispieldaten laden</button><h3 style="margin-top:18px">Oder direkt einrichten: Wofür nutzt du NEXUS?</h3><div class="mkt">${Object.entries(PROFILES).map(([k, p]) => `<div class="card"><b>${esc(p.n)}</b><span class="small">${esc(p.d)}</span><button class="btn sm primary" data-profile="${k}">So einrichten</button></div>`).join('')}</div></div>` : '')}
+  return `${backupNote}${dcNote}${S.demo ? `<div class="note" style="margin-bottom:14px">Beispieldaten aktiv. <button class="btn sm" id="clearDemo">Beispieldaten löschen</button></div>` : (!Object.values(S.data).some(v => Array.isArray(v) && v.length) ? `<div class="panel"><h3>Willkommen bei ${esc(S.brand.name)}</h3><p class="muted">Leg los mit eigenen Daten oder schau dir die Plattform mit Beispieldaten an.</p>${S.trialAt || S.lic?.length ? '' : '<p class="small">Kostenlos: die LIFE-Grundfunktionen. Mit den Beispieldaten oder einem Profil startet ein 7-Tage-Test aller übrigen Funktionen – ohne Konto, ohne Zahlungsdaten. Danach geht es mit Free weiter, oder du kaufst einmalig ab 19 €.</p>'}<button class="btn primary" id="loadDemo">Beispieldaten laden</button><h3 style="margin-top:18px">Oder direkt einrichten: Wofür nutzt du NEXUS?</h3><div class="mkt">${Object.entries(PROFILES).map(([k, p]) => `<div class="card"><b>${esc(p.n)}</b><span class="small">${esc(p.d)}</span><button class="btn sm primary" data-profile="${k}">So einrichten</button></div>`).join('')}</div></div>` : '')}
   <div class="cards">
     <div class="card"><div class="k">Offene Aufgaben</div><div class="v">${open.length}</div><div class="s">${open.filter(t => daysUntil(t.due) < 0).length} überfällig</div></div>
     <div class="card"><div class="k">Fristen ≤ 60 Tage</div><div class="v">${up.length}</div><div class="s">Verträge, Garantien, Impfungen …</div></div>
@@ -665,7 +670,7 @@ function processInbox(text) {
   S.data.inbox.push({ id: uid(), date: today(), text, type: c.type, result }); save(); return { c, result };
 }
 V.market = () => `<p class="muted">Erweiterungen fügen Module und Automationen hinzu. Eigene Erweiterungen können Entwickler unter „Für Entwickler“ kostenlos anlegen.</p>
-  <div class="mkt">${EXT.map(e => { const priv = PRIV.includes(e.id); return `<div class="card"><b>${esc(e.n)}</b><span class="muted small">Für: ${esc(e.buyer)}</span><span class="small">${esc(e.d)}</span><span class="pill p-gray" style="width:fit-content">${priv ? 'In Plus und Komplett · einzeln 3,99 €' : 'In Business und Komplett'}</span>${has(e.id) ? '<span class="pill p-green" style="width:fit-content">aktiv</span>' : `<a class="btn sm primary" href="${priv ? buyUrl(SHOP.addons, e.n) : buyUrl(SHOP.main, 'Business')}" target="_blank" rel="noopener" data-buy="${e.id}">${priv ? 'Kaufen (3,99 €)' : 'Mit Business (49 €)'}</a>`}</div>`; }).join('')}
+  <div class="mkt">${EXT.map(e => { const priv = PRIV.includes(e.id); return `<div class="card"><b>${esc(e.n)}</b><span class="muted small">Für: ${esc(e.buyer)}</span><span class="small">${esc(e.d)}</span><span class="pill p-gray" style="width:fit-content">${priv ? 'In Plus und Komplett · einzeln 3,99 €' : 'In Business und Komplett'}</span>${has(e.id) ? '<span class="pill p-green" style="width:fit-content">aktiv</span>' : `<a class="btn sm primary" href="${priv ? addonBuy(e) : buyUrl(SHOP.main, 'Business')}" target="_blank" rel="noopener" data-buy="${e.id}">${priv ? 'Kaufen (3,99 €)' : 'Mit Business (49 €)'}</a>`}</div>`; }).join('')}
   ${Object.entries(S.custom).map(([k, c]) => `<div class="card"><b>${esc(c.t)}</b><span class="muted small">Eigene Erweiterung von ${esc(c.dev || 'dir')}</span><span class="small">${Object.values(c.f).map(f => esc(f[0])).join(', ')}</span><a class="btn sm" href="#/${k}">Öffnen</a></div>`).join('')}</div>
   <p class="muted small" style="margin-top:14px">Alle Preise einmalig, kein Abo. Nach dem Kauf bekommst du einen Lizenzschlüssel per E-Mail und gibst ihn unter <a href="#/id">Lizenzen</a> ein.</p>`;
 V.develop = () => `<div class="panel"><h3>Eigene Erweiterung bauen</h3><p class="muted small">Eine Erweiterung ist eine Beschreibung im JSON-Format: Name, Bereich und Felder. NEXUS baut daraus ein vollständiges Modul mit Liste, Formular, Suche und Export. Feldtypen: text, number, date, textarea, checkbox oder eine Auswahlliste <code>{"options":[…]}</code>.</p>
@@ -906,4 +911,4 @@ function fixEnValues() {
 }
 fixEnValues(); portfolioSync(true); const recMade = runRecurring(); runRules(); render(); notifyDue(); if ((S.lic || []).length) recheckLicenses().then(render).catch(() => { }); if (recMade) toast(recMade + ' wiederkehrende Rechnungen erstellt');
 if (navigator.storage?.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => { });
-window.NEXUS = { S: () => S, ent, addLicense, checkKey, SHOP, TIERS, trialLeft, csvMap, csvImportRows, csvExport, dupInvoice, runRecurring, portfolioCheck, portfolioFilter, portfolioCsv, PDEMO, fixEnValues, mergeBackup, dunMail, monthTotals, moveOrder, searchAll, palette, applyProfile, PROFILES, budgetStatus, findRecurring, txHints, payee, deadlines, toIcs, parseCSV, deNum, anyDate, detectCols, findHeader, catGuess, importTx, flightComp, skillPlan, oppScore, tenderFit, supplyPlan, revenuePlan, runRules, extractContract, classify, contractDates, invTotal, packList, loadDemo, clearDemo, margin };
+window.NEXUS = { S: () => S, ent, addLicense, checkKey, recheckLicenses, SHOP, TIERS, trialLeft, csvMap, csvImportRows, csvExport, dupInvoice, runRecurring, portfolioCheck, portfolioFilter, portfolioCsv, PDEMO, fixEnValues, mergeBackup, dunMail, monthTotals, moveOrder, searchAll, palette, applyProfile, PROFILES, budgetStatus, findRecurring, txHints, payee, deadlines, toIcs, parseCSV, deNum, anyDate, detectCols, findHeader, catGuess, importTx, flightComp, skillPlan, oppScore, tenderFit, supplyPlan, revenuePlan, runRules, extractContract, classify, contractDates, invTotal, packList, loadDemo, clearDemo, margin };

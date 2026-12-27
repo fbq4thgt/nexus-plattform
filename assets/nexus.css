@@ -62,3 +62,4 @@ label{font-size:.85rem;color:var(--muted);display:flex;flex-direction:column;gap
 .bento4 .big{aspect-ratio:auto}
 .img.rt{object-position:78% 0}
 @media(max-width:640px){.bento4{height:auto;grid-template-columns:1fr 1fr}.bento4 .big{grid-row:auto;grid-column:span 2;aspect-ratio:4/5}.bento4 .w2{aspect-ratio:16/10}.bento4 .img{aspect-ratio:3/5}}
+h2[id],h3[id]{scroll-margin-top:72px}
