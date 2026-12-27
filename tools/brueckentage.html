@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Brückentage 2027: mit wenig Urlaub viel frei – Rechner für dein Bundesland</title>
-<meta name="description" content="Brückentage 2027 und 2028 für alle 16 Bundesländer: welche Urlaubstage dir die meisten freien Tage bringen, z. B. 4 Urlaubstage = 10 Tage frei an Ostern. Kostenlos, ohne Anmeldung.">
+<meta name="description" content="Brückentage, Feiertage und Arbeitstage 2027 und 2028 für alle 16 Bundesländer: welche Urlaubstage dir die meisten freien Tage bringen, z. B. 4 Urlaubstage = 10 Tage frei an Ostern. Kostenlos, ohne Anmeldung.">
 <!--og-->
 <link rel="canonical" href="https://fbq4thgt.github.io/nexus-plattform/tools/brueckentage.html">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://fbq4thgt.github.io/nexus-plattform/tools/brueckentage.html">
 <meta property="og:title" content="Brückentage 2027: mit wenig Urlaub viel frei – Rechner für dein Bundesland">
-<meta property="og:description" content="Brückentage 2027 und 2028 für alle 16 Bundesländer: welche Urlaubstage dir die meisten freien Tage bringen, z. B. 4 Urlaubstage = 10 Tage frei an Ostern. Kostenlos, ohne Anmeldung.">
+<meta property="og:description" content="Brückentage, Feiertage und Arbeitstage 2027 und 2028 für alle 16 Bundesländer: welche Urlaubstage dir die meisten freien Tage bringen, z. B. 4 Urlaubstage = 10 Tage frei an Ostern. Kostenlos, ohne Anmeldung.">
 <meta property="og:image" content="https://fbq4thgt.github.io/nexus-plattform/assets/og/brueckentage.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Brückentage 2027","url":"https://fbq4thgt.github.io/nexus-plattform/tools/brueckentage.html","description":"Brückentage 2027 und 2028 für alle 16 Bundesländer: welche Urlaubstage dir die meisten freien Tage bringen, z. B. 4 Urlaubstage = 10 Tage frei an Ostern. Kostenlos, ohne Anmeldung.","applicationCategory":"UtilitiesApplication","operatingSystem":"Any (browser)","inLanguage":"de","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Brückentage 2027","url":"https://fbq4thgt.github.io/nexus-plattform/tools/brueckentage.html","description":"Brückentage, Feiertage und Arbeitstage 2027 und 2028 für alle 16 Bundesländer: welche Urlaubstage dir die meisten freien Tage bringen, z. B. 4 Urlaubstage = 10 Tage frei an Ostern. Kostenlos, ohne Anmeldung.","applicationCategory":"UtilitiesApplication","operatingSystem":"Any (browser)","inLanguage":"de","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
 <!--/og-->
 <link rel="stylesheet" href="../assets/nexus.css">
 <style>#res td,#res th{padding:7px 8px}#res td.r,#res th.r{text-align:right}.hl{font-weight:700}#hol{columns:2 240px;font-size:.92em;padding-left:18px}</style>
@@ -36,7 +36,8 @@
  <p id="sum" class="hl" style="margin:16px 0 8px"></p>
  <table id="res"><thead><tr><th>Urlaub nehmen</th><th class="r">Urlaubstage</th><th>Frei von – bis</th><th class="r">Tage frei</th></tr></thead><tbody></tbody></table>
 </div>
-<h2>Feiertage <span id="hy"></span> in <span id="hl"></span></h2>
+<h2>Feiertage und Arbeitstage <span id="hy"></span> in <span id="hl"></span></h2>
+<p id="wd"></p>
 <ul id="hol"></ul>
 <p class="small">Berücksichtigt sind landesweite gesetzliche Feiertage. Regionale Feiertage (z. B. Mariä Himmelfahrt in Teilen Bayerns, Fronleichnam in Teilen Sachsens und Thüringens, das Augsburger Friedensfest) sind nicht eingerechnet. Heiligabend und Silvester gelten als Arbeitstage.</p>
 <div class="box bordered" style="margin-top:24px"><span class="badge b-info">Urlaub geplant?</span><p class="titlelg">NEXUS LIFE: Reisen, Budget und Fristen an einem Ort</p><p class="small" style="margin:0">Leg deine Reise mit Budget und Terminen an, behalte Verträge und Abos im Blick und lass dich an Fristen erinnern. Kostenlos, im Browser, ohne Konto.</p><a class="btn primary" href="../app/index.html#/trips">Reise in NEXUS anlegen</a></div>
@@ -63,7 +64,8 @@ function bridges(y,land){const H=new Set(holidays(y,land).map(h=>h.d)),off=d=>d.
   if(!blocks.slice(i,j+1).some(b=>b.hol))continue;const total=Math.round((blocks[j].e-blocks[i].s)/864e5)+1,first=add(blocks[i].e,1);if(first.getFullYear()!==y||total/vac<1.8)continue;
   const days=[];for(let d=first;d<blocks[j].s;d=add(d,1))if(!off(d))days.push(iso(d));out.push({vac,total,from:iso(blocks[i].s),to:iso(blocks[j].e),days,ratio:total/vac})}
  return out}
-window.easter=easter;window.holidays=holidays;window.bridges=bridges;
+function workdays(y,land){const H=new Set(holidays(y,land).map(h=>h.d));let n=0;for(let d=new Date(y,0,1);d.getFullYear()===y;d=add(d,1))if(d.getDay()%6&&!H.has(iso(d)))n++;return n}
+window.workdays=workdays;window.easter=easter;window.holidays=holidays;window.bridges=bridges;
 const fd=s=>new Date(s+'T00:00:00').toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'});
 Object.entries(LAND).forEach(([k,v])=>$('land').add(new Option(v,k)));
 try{const s=JSON.parse(localStorage.getItem('nexus.bruecken'));if(s){$('land').value=s.land;$('yr').value=s.yr}}catch(e){}
@@ -72,6 +74,7 @@ function draw(){const y=+$('yr').value,l=$('land').value;let r=bridges(y,l);
  r.sort($('sort').value==='date'?(a,b)=>a.from.localeCompare(b.from):(a,b)=>b.ratio-a.ratio||b.total-a.total);
  $('res').tBodies[0].innerHTML=r.map(x=>`<tr><td>${x.days.length>2&&(new Date(x.days[x.days.length-1])-new Date(x.days[0]))/864e5===x.days.length-1?fd(x.days[0])+' – '+fd(x.days[x.days.length-1]):x.days.map(fd).join(', ')}</td><td class="r">${x.vac}</td><td>${fd(x.from)} – ${fd(x.to)}</td><td class="r hl">${x.total}</td></tr>`).join('');
  const best=[...r].sort((a,b)=>b.ratio-a.ratio||b.total-a.total)[0];$('sum').textContent=best?`Bester Tipp: ${best.vac} Urlaubstag${best.vac>1?'e':''} = ${best.total} Tage frei (${fd(best.from)} – ${fd(best.to)}).`:'';
+ $('wd').textContent=`${LAND[l]} hat ${y} ${workdays(y,l)} Arbeitstage (Montag bis Freitag ohne landesweite Feiertage).`;
  $('hy').textContent=y;$('hl').textContent=LAND[l];$('hol').innerHTML=holidays(y,l).map(h=>`<li>${fd(h.d)} ${new Date(h.d).getFullYear()}: ${h.n}</li>`).join('');
  localStorage.setItem('nexus.bruecken',JSON.stringify({land:l,yr:y}));}
 ['land','yr','sort'].forEach(i=>$(i).onchange=draw);draw();
