@@ -58,7 +58,8 @@ const PROFILES = {
 function applyProfile(k) {
   const p = PROFILES[k]; S.profile = k;
   if (p.ind) INDUSTRY[p.ind].services.forEach(s => { if (!S.data.services.some(x => x.name === s[0])) S.data.services.push({ id: uid(), name: s[0], price: s[1], cost: s[2], unit: s[3] }); });
-  save(); location.hash = '#/' + p.go; render(); toast('Eingerichtet: ' + p.n);
+  const newTrial = k !== 'privat' && !S.trialAt; if (newTrial) S.trialAt = Date.now(); // Ziel-Ansicht ist kostenpflichtig: direkt testen statt Sperre
+  save(); location.hash = '#/' + p.go; render(); toast(newTrial ? 'Eingerichtet – 7-Tage-Test aller Funktionen gestartet' : 'Eingerichtet: ' + p.n);
 }
 /* ---------- Module (generische Listen) ---------- */
 const sel = (...o) => ({ type: 'select', options: o });
@@ -697,7 +698,7 @@ V.settings = () => `<div class="panel"><h3>Allgemein</h3><div class="fgrid"><lab
 /* ---------- Beispieldaten ---------- */
 function loadDemo() {
   const t = today(), D = n => addDays(t, n), Mo = n => addMonths(t, n);
-  const d = S.data; S.demo = true; S.trialAt = S.trialAt || Date.now(); S.settings.tenderKw = S.settings.tenderKw || 'Heizung, Sanitär, Wartung, Bad'; S.settings.budgets = { Lebensmittel: 400, Mobilität: 40, Wohnen: 900 }; S.user = { name: S.user.name || 'Alex Muster', email: S.user.email || 'alex@example.com' };
+  const d = S.data; S.demo = true; const newTrial = !S.trialAt; S.trialAt = S.trialAt || Date.now(); S.settings.tenderKw = S.settings.tenderKw || 'Heizung, Sanitär, Wartung, Bad'; S.settings.budgets = { Lebensmittel: 400, Mobilität: 40, Wohnen: 900 }; S.user = { name: S.user.name || 'Alex Muster', email: S.user.email || 'alex@example.com' };
   const P = (mod, arr) => arr.forEach(o => d[mod].push({ id: uid(), ...o }));
   P('tx', [{ date: D(-2), desc: 'Supermarkt', amount: 64.3, kind: 'Ausgabe', cat: 'Lebensmittel' }, { date: D(-5), desc: 'Miete', amount: 890, kind: 'Ausgabe', cat: 'Wohnen' }, { date: D(-6), desc: 'Gehalt', amount: 2850, kind: 'Einnahme', cat: 'Gehalt' }, { date: D(-1), desc: 'Tanken', amount: 58, kind: 'Ausgabe', cat: 'Mobilität' }, { date: D(-33), desc: 'Supermarkt', amount: 71.5, kind: 'Ausgabe', cat: 'Lebensmittel' }, { date: D(-36), desc: 'Miete', amount: 890, kind: 'Ausgabe', cat: 'Wohnen' }]);
   P('contracts', [{ name: 'Fitnessstudio', provider: 'FitClub', cost: 29.9, interval: 'monatlich', start: addMonths(D(20), -12), term: 12, renew: 1, notice: 28 }, { name: 'Handyvertrag', provider: 'Mobilfunk', cost: 24.99, interval: 'monatlich', start: addMonths(D(45), -24), term: 24, renew: 1, notice: 30 }, { name: 'Hausrat', provider: 'Versicherer', cost: 96, interval: 'jährlich', start: addMonths(D(70), -12), term: 12, renew: 12, notice: 90 }]);
@@ -721,7 +722,7 @@ function loadDemo() {
   P('skills', [{ skill: 'Englisch (Beruf)', level: 2, target: 4, hours: 3, perLevel: 40, deadline: Mo(9) }, { skill: 'Excel-Formeln', level: 3, target: 4, hours: 2, perLevel: 20, deadline: Mo(2) }]);
   P('estate', [{ name: 'musterfirma.de', type: 'Domain', renew: D(25), cost: 12, access: 'Passwortmanager, Ordner Firma', heir: 'Sam', action: 'übertragen' }, { name: 'Cloud-Fotos 2 TB', type: 'Cloud-Speicher', renew: D(80), cost: 99.99, access: 'Passwortmanager', heir: 'Sam', action: 'übertragen' }]);
   d.invoices.push({ id: uid(), type: 'Rechnung', no: nextNo('Rechnung'), customer: 'Jana Berger', date: D(-20), due: D(-6), vat: 19, items: [{ desc: 'Heizungspumpe tauschen', qty: 1, price: 640, cost: 410 }], status: 'offen' });
-  save(); runRules(); render(); toast('Beispieldaten geladen');
+  save(); runRules(); render(); toast(newTrial ? 'Beispieldaten geladen – 7-Tage-Test aller Funktionen gestartet' : 'Beispieldaten geladen');
 }
 function clearDemo() { const keep = { user: S.user, brand: S.brand, settings: S.settings, ref: S.ref, lic: S.lic, trialAt: S.trialAt }; S = Object.assign(blank(), keep); save(); render(); toast('Beispieldaten gelöscht'); }
 
