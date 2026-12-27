@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Habit Cost Calculator: what does my coffee (or smoking) really cost? Latte factor</title>
+<meta name="description" content="Find out what your daily latte, cigarettes, energy drinks or takeout really cost: per year, over 10 years, if invested – and how many hours you work for it. Free, no sign-up.">
+<link rel="alternate" hreflang="de" href="https://fbq4thgt.github.io/nexus-plattform/tools/gewohnheiten-rechner.html">
+<link rel="alternate" hreflang="en" href="https://fbq4thgt.github.io/nexus-plattform/tools/en/habit-cost-calculator.html">
+<!--og-->
+<link rel="canonical" href="https://fbq4thgt.github.io/nexus-plattform/tools/en/habit-cost-calculator.html">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://fbq4thgt.github.io/nexus-plattform/tools/en/habit-cost-calculator.html">
+<meta property="og:title" content="Habit Cost Calculator: what does my coffee (or smoking) really cost? Latte factor">
+<meta property="og:description" content="Find out what your daily latte, cigarettes, energy drinks or takeout really cost: per year, over 10 years, if invested – and how many hours you work for it. Free, no sign-up.">
+<meta property="og:image" content="https://fbq4thgt.github.io/nexus-plattform/assets/og/en-habit-cost-calculator.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"What does my habit really cost?","url":"https://fbq4thgt.github.io/nexus-plattform/tools/en/habit-cost-calculator.html","description":"Find out what your daily latte, cigarettes, energy drinks or takeout really cost: per year, over 10 years, if invested – and how many hours you work for it. Free, no sign-up.","applicationCategory":"UtilitiesApplication","operatingSystem":"Any (browser)","inLanguage":"en","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+<!--/og-->
+<link rel="stylesheet" href="../../assets/nexus.css">
+<style>.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:14px}.res div{border:1px solid var(--border);border-radius:12px;padding:14px}.res b{display:block;font-size:1.6rem;line-height:1.15}.pre{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.pre .on{outline:2px solid currentColor}</style>
+</head>
+<body>
+<div class="nav"><div class="in"><b><a href="../../en.html" style="color:inherit;text-decoration:none">NEXUS</a></b><span class="spacer"></span><a href="../gewohnheiten-rechner.html" class="small">Deutsch</a><a class="btn primary" href="../../app/index.html">Open app</a></div></div>
+<div class="wrap">
+<span class="badge b-success">Free tool</span>
+<h1 style="margin-top:.4em">What does my habit really cost?</h1>
+<p>One coffee a day sounds harmless. Over a year it is a weekend trip, over ten years a used car. Pick a habit or enter your own – the calculator shows the real cost and how many hours you work to pay for it.</p>
+<div class="box bordered">
+ <div class="pre"><button class="btn sm" data-p="0">Daily latte</button><button class="btn sm" data-p="1">Pack of cigarettes</button><button class="btn sm" data-p="2">Energy drink</button><button class="btn sm" data-p="3">Takeout</button><button class="btn sm" data-p="4">Lunch out</button><button class="btn sm" data-p="5">Beer after work</button></div>
+ <div class="grid g3">
+  <label>Habit<input id="what"></label>
+  <label>Price each time<input id="price" type="number" min="0" step="any"></label>
+  <label>How often<span style="display:flex;gap:6px"><input id="n" type="number" min="0" step="any" style="flex:1 1 70px;min-width:70px;width:auto"><select id="per" style="flex:1 1 110px;width:auto"><option value="d">per day</option><option value="w">per week</option><option value="m">per month</option></select></span></label>
+  <label>Your take-home hourly pay (optional)<input id="wage" type="number" min="0" step="any" placeholder="15"></label>
+  <label>Assumed yearly return (%)<input id="rate" type="number" step="any" value="5"></label>
+  <label>Currency<select id="cur"><option>EUR</option><option selected>USD</option><option>GBP</option><option>CAD</option><option>AUD</option><option>CHF</option></select></label>
+ </div>
+ <div class="res" aria-live="polite"><div><span class="small">per year</span><b id="oy"></b><span class="small" id="om"></span></div><div><span class="small">over 10 years</span><b id="ot"></b></div><div><span class="small">over 10 years, invested monthly</span><b id="oi"></b></div><div id="hbox"><span class="small">hours of work per year</span><b id="oh"></b></div></div>
+ <p id="sent" style="margin:16px 0 10px;font-weight:600"></p>
+ <button class="btn primary" id="shr">Share result</button>
+</div>
+<h2>This is not about giving things up</h2><p>Enjoy your coffee. The calculator just makes visible what small, regular spending adds up to, so you decide on purpose. Often it pays more to cut <a href="subscription-finder.html">forgotten subscriptions</a> than the things you enjoy.</p><p>The invested line assumes a monthly saving and the return you set. It is an illustration, not a forecast and not financial advice.</p><p><b>New Year's resolution?</b> The <a href="52-week-money-challenge.html">52-week money challenge</a> has you save a little more each week – starting at $1 you end 2027 with $1,378.</p>
+<div class="box bordered" style="margin-top:24px"><span class="badge b-info">See all your spending</span><p class="titlelg">NEXUS FINANCE: budget, subscriptions and savings goals in one place</p><p class="small" style="margin:0">Import your bank statement, see where your money goes and set savings goals. Free, in your browser, no account.</p><a class="btn primary" href="../../app/index.html#/tx">Open NEXUS</a></div>
+<div class="box bordered" style="margin-top:24px;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:220px"><b>What is your most expensive habit?</b><br><span class="small">Tell us in the NEXUS Discord – or suggest the next tool we should build. Free, no ads.</span></div><a class="btn primary" href="https://discord.gg/SpCWqRawbZ" rel="noopener" data-discord>Join the Discord</a></div>
+<p class="caption" style="margin-top:20px">Everything is calculated in your browser. Not financial or health advice.</p>
+</div>
+<script>
+const C={"presets": [["Daily latte", 5.5, 1, "d"], ["Pack of cigarettes", 9, 1, "d"], ["Energy drink", 3, 1, "d"], ["Takeout", 30, 2, "w"], ["Lunch out", 15, 5, "w"], ["Beer after work", 6, 3, "w"]], "out": {"year": "per year", "ten": "over 10 years", "inv": "over 10 years, invested monthly", "hours": "hours of work per year", "month": "per month"}, "share": "Share result", "copied": "Copied ✓", "sentence": "{what}: {year} a year – {ten} over 10 years.", "hoursS": " That is {h} hours of work a year.", "loc": "en-US", "cur": "USD"};
+const $=id=>document.getElementById(id),num=v=>Number(String(v).replace(',','.'))||0;
+// Jahreskosten; Anlage: monatliche Rate, Zins monatlich, 120 Monate
+function cost(price,n,per,rate){const year=price*n*({d:365,w:52,m:12}[per]||365),m=year/12,r=num(rate)/1200,inv=r?m*((1+r)**120-1)/r:m*120;return{year,ten:year*10,inv}}
+window.cost=cost;
+const money=v=>{try{return v.toLocaleString(C.loc,{style:'currency',currency:$('cur').value,maximumFractionDigits:0})}catch(e){return Math.round(v)+' '+$('cur').value}};
+function set(i){const p=C.presets[i];$('what').value=p[0];$('price').value=p[1];$('n').value=p[2];$('per').value=p[3];document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('on',+b.dataset.p===i));upd()}
+function upd(){const c=cost(num($('price').value),num($('n').value),$('per').value,$('rate').value),w=num($('wage').value),h=w?Math.round(c.year/w):0;
+ $('oy').textContent=money(c.year);$('om').textContent=money(c.year/12)+' '+C.out.month;$('ot').textContent=money(c.ten);$('oi').textContent=money(c.inv);$('hbox').hidden=!w;$('oh').textContent=h;
+ $('sent').textContent=C.sentence.replace('{what}',$('what').value||'?').replace('{year}',money(c.year)).replace('{ten}',money(c.ten))+(w?C.hoursS.replace('{h}',h):'');}
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>set(+b.dataset.p));
+document.querySelectorAll('input,select').forEach(i=>i.addEventListener('input',()=>{document.querySelectorAll('[data-p]').forEach(b=>b.classList.remove('on'));upd()}));
+$('shr').onclick=async()=>{const q=new URLSearchParams({w:$('what').value,p:$('price').value,n:$('n').value,per:$('per').value,cur:$('cur').value}),u=location.origin+location.pathname+'?'+q,txt=$('sent').textContent;
+ if(navigator.share)try{await navigator.share({title:document.title,text:txt,url:u});return}catch(e){}
+ try{await navigator.clipboard.writeText(txt+' '+u);$('shr').textContent=C.copied;setTimeout(()=>$('shr').textContent=C.share,2500)}catch(e){prompt('',txt+' '+u)}};
+const q=new URLSearchParams(location.search);set(0);
+if(q.get('p')){$('what').value=q.get('w')||'';$('price').value=q.get('p');$('n').value=q.get('n')||1;if(['d','w','m'].includes(q.get('per')))$('per').value=q.get('per');if(q.get('cur'))$('cur').value=q.get('cur');document.querySelectorAll('[data-p]').forEach(b=>b.classList.remove('on'));upd()}
+</script>
+</body>
+</html>

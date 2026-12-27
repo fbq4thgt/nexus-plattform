@@ -23,6 +23,7 @@ NEXUS runs entirely in your browser. No account, no server, no tracking: your da
 - [Invoice generator](https://fbq4thgt.github.io/nexus-plattform/tools/en/invoice-generator.html)
 - [Payment reminder generator](https://fbq4thgt.github.io/nexus-plattform/tools/en/payment-reminder.html): friendly reminder, second or final notice for an overdue invoice.
 - [52-week money challenge 2027](https://fbq4thgt.github.io/nexus-plattform/tools/en/52-week-money-challenge.html): tick-off savings tracker, reverse version, printable.
+- [Habit cost calculator](https://fbq4thgt.github.io/nexus-plattform/tools/en/habit-cost-calculator.html): what your daily coffee, smoking or takeout costs per year, over 10 years and in work hours.
 - [Profit margin calculator](https://fbq4thgt.github.io/nexus-plattform/tools/en/profit-margin-calculator.html)
 - [Subscription cost calculator](https://fbq4thgt.github.io/nexus-plattform/tools/en/subscription-cost-calculator.html)
 - [Freelance rate calculator](https://fbq4thgt.github.io/nexus-plattform/tools/en/freelance-rate-calculator.html)
