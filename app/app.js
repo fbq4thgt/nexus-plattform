@@ -25,20 +25,20 @@ const TIERS = { free: { n: 'Free', p: '0 €', d: 'LIFE-Grundfunktionen' }, plus
 const SHOP = { main: { id: 'rwYsX3qbFqmOB4sKge64XA==', url: 'https://hektarson.gumroad.com/l/nexus' }, addons: { id: 'OxpbO_pleXpXjqxsItOusA==', url: 'https://hektarson.gumroad.com/l/nexus-addons' } };
 const TRIAL_DAYS = 7;
 const EXT = [
-  { id: 'finance_ai', n: 'Finance Forecast', buyer: 'Privatpersonen und Unternehmen', price: '3,99 €/Monat', d: 'Ausgaben nach Kategorien, Monatsvergleich und Prognose für das Monatsende.', unlock: ['forecast'] },
-  { id: 'realestate', n: 'Real Estate Manager', buyer: 'Vermieter', price: '9,99 €/Monat', d: 'Objekte, Mieter, Sollmiete und Zahlungseingang, offene Mieten auf einen Blick.', unlock: ['properties'] },
-  { id: 'petpro', n: 'Pet Care Pro', buyer: 'Haustierbesitzer', price: '1,99 €/Monat', d: 'Impf- und Tierarzterinnerungen automatisch als Aufgabe.', unlock: ['rule:vaccineDue'] },
-  { id: 'scheduler', n: 'Employee Scheduler', buyer: 'Unternehmen', price: '14,99 €/Monat', d: 'Wochen-Schichtplan mit Stunden, Kosten und Überstundenwarnung.', unlock: ['shifts'] },
-  { id: 'invoice_auto', n: 'Invoice Automation', buyer: 'Selbstständige', price: '7,99 €/Monat', d: 'Angebot → Rechnung mit einem Klick, Mahnaufgaben bei überfälligen Rechnungen.', unlock: ['rule:invoiceOverdue', 'convert'] },
-  { id: 'travel', n: 'Travel Assistant', buyer: 'Reisende', price: '2,99 € einmalig', d: 'Packliste nach Reisedauer und Reiseart, Budget-Ampel je Reise.', unlock: ['packing'] },
-  { id: 'supply', n: 'SupplyRadar', buyer: 'Handwerk und Händler', price: '6,99 €/Monat', d: 'Lieferantenpreise je Artikel vergleichen: günstigster Anbieter, Ersparnis bei der nächsten Bestellung.', unlock: ['supply'] },
-  { id: 'opps', n: 'OpportunityRadar', buyer: 'Selbstständige und Firmen', price: '4,99 €/Monat', d: 'Chancen bewerten: Wert × Wahrscheinlichkeit ÷ Aufwand, gewichtete Pipeline.', unlock: ['opps'] },
-  { id: 'tenders', n: 'TenderRadar', buyer: 'Handwerk, Bau, Dienstleister', price: '9,99 €/Monat', d: 'Ausschreibungen mit Abgabefrist, Passung zu deinen Stichwörtern, Erinnerung vor Fristende.', unlock: ['tenders', 'rule:tenderDue'] },
-  { id: 'claims', n: 'ClaimDesk', buyer: 'Privatpersonen', price: '1,99 €/Monat', d: 'Reklamationen, Erstattungen und Versicherungsfälle mit Fristen; Fluggastrechte-Richtwert nach Strecke.', unlock: ['claims', 'rule:claimDue'] },
-  { id: 'skills', n: 'SkillForge', buyer: 'Lernende und Teams', price: '2,99 €/Monat', d: 'Fähigkeiten mit Stufe, Wochenstunden und Prognose, ob das Ziel bis zum Termin erreicht wird.', unlock: ['skills'] },
-  { id: 'estate', n: 'DigitalEstate', buyer: 'Privatpersonen und Selbstständige', price: '1,99 €/Monat', d: 'Domains, Konten und digitale Abos mit Verlängerung, Kosten und Notfallkontakt – ohne Passwörter.', unlock: ['estate', 'rule:estateRenew'] },
-  { id: 'revpilot', n: 'RevenuePilot', buyer: 'Unternehmen', price: '7,99 €/Monat', d: 'Umsatz-Szenarien für 12 Monate: Preis, Neukunden, Kündigungsquote, Wachstum.', unlock: ['revenue'] },
-  { id: 'inv_intel', n: 'Inventory Intelligence', buyer: 'Händler', price: '9,99 €/Monat', d: 'Bestellvorschläge: was, wie viel und bei wem, mit Bestellwert.', unlock: ['reorder'] },
+  { id: 'finance_ai', n: 'Finance Forecast', buyer: 'Privatpersonen und Unternehmen', price: '3,99 € einmalig (oder in Plus/Komplett)', d: 'Ausgaben nach Kategorien, Monatsvergleich und Prognose für das Monatsende.', unlock: ['forecast'] },
+  { id: 'realestate', n: 'Real Estate Manager', buyer: 'Vermieter', price: '3,99 € einmalig (oder in Plus/Komplett)', d: 'Objekte, Mieter, Sollmiete und Zahlungseingang, offene Mieten auf einen Blick.', unlock: ['properties'] },
+  { id: 'petpro', n: 'Pet Care Pro', buyer: 'Haustierbesitzer', price: '3,99 € einmalig (oder in Plus/Komplett)', d: 'Impf- und Tierarzterinnerungen automatisch als Aufgabe.', unlock: ['rule:vaccineDue'] },
+  { id: 'scheduler', n: 'Employee Scheduler', buyer: 'Unternehmen', price: 'in Business/Komplett', d: 'Wochen-Schichtplan mit Stunden, Kosten und Überstundenwarnung.', unlock: ['shifts'] },
+  { id: 'invoice_auto', n: 'Invoice Automation', buyer: 'Selbstständige', price: 'in Business/Komplett', d: 'Angebot → Rechnung mit einem Klick, Mahnaufgaben bei überfälligen Rechnungen.', unlock: ['rule:invoiceOverdue', 'convert'] },
+  { id: 'travel', n: 'Travel Assistant', buyer: 'Reisende', price: '3,99 € einmalig (oder in Plus/Komplett)', d: 'Packliste nach Reisedauer und Reiseart, Budget-Ampel je Reise.', unlock: ['packing'] },
+  { id: 'supply', n: 'SupplyRadar', buyer: 'Handwerk und Händler', price: 'in Business/Komplett', d: 'Lieferantenpreise je Artikel vergleichen: günstigster Anbieter, Ersparnis bei der nächsten Bestellung.', unlock: ['supply'] },
+  { id: 'opps', n: 'OpportunityRadar', buyer: 'Selbstständige und Firmen', price: 'in Business/Komplett', d: 'Chancen bewerten: Wert × Wahrscheinlichkeit ÷ Aufwand, gewichtete Pipeline.', unlock: ['opps'] },
+  { id: 'tenders', n: 'TenderRadar', buyer: 'Handwerk, Bau, Dienstleister', price: 'in Business/Komplett', d: 'Ausschreibungen mit Abgabefrist, Passung zu deinen Stichwörtern, Erinnerung vor Fristende.', unlock: ['tenders', 'rule:tenderDue'] },
+  { id: 'claims', n: 'ClaimDesk', buyer: 'Privatpersonen', price: '3,99 € einmalig (oder in Plus/Komplett)', d: 'Reklamationen, Erstattungen und Versicherungsfälle mit Fristen; Fluggastrechte-Richtwert nach Strecke.', unlock: ['claims', 'rule:claimDue'] },
+  { id: 'skills', n: 'SkillForge', buyer: 'Lernende und Teams', price: '3,99 € einmalig (oder in Plus/Komplett)', d: 'Fähigkeiten mit Stufe, Wochenstunden und Prognose, ob das Ziel bis zum Termin erreicht wird.', unlock: ['skills'] },
+  { id: 'estate', n: 'DigitalEstate', buyer: 'Privatpersonen und Selbstständige', price: '3,99 € einmalig (oder in Plus/Komplett)', d: 'Domains, Konten und digitale Abos mit Verlängerung, Kosten und Notfallkontakt – ohne Passwörter.', unlock: ['estate', 'rule:estateRenew'] },
+  { id: 'revpilot', n: 'RevenuePilot', buyer: 'Unternehmen', price: 'in Business/Komplett', d: 'Umsatz-Szenarien für 12 Monate: Preis, Neukunden, Kündigungsquote, Wachstum.', unlock: ['revenue'] },
+  { id: 'inv_intel', n: 'Inventory Intelligence', buyer: 'Händler', price: 'in Business/Komplett', d: 'Bestellvorschläge: was, wie viel und bei wem, mit Bestellwert.', unlock: ['reorder'] },
 ];
 const INDUSTRY = {
   handwerk: { n: 'Handwerk (z. B. SHK, Elektro, Maler)', services: [['Arbeitsstunde Geselle', 58, 34, 'Std'], ['Arbeitsstunde Meister', 72, 42, 'Std'], ['Anfahrt pauschal', 35, 12, 'Stk'], ['Kleinmaterial pauschal', 18, 9, 'Stk']] },
@@ -150,8 +150,18 @@ async function gumVerify(pid, key) {
   const r = await fetch('https://api.gumroad.com/v2/licenses/verify', { method: 'POST', body: new URLSearchParams({ product_id: pid, license_key: key, increment_uses_count: 'false' }) });
   return r.json();
 }
+// Digistore24-Schlüssel (NEXUS-…): die Liste liegt bei Digistore24, hier nur gekürzte SHA-256-Hashes → 't:plus' | 'x:finance_ai'.
+// shortcut: eine DS24-Erstattung sperrt den Schlüssel nicht; bei Missbrauch Hash aus ds24keys.json entfernen oder DS24-IPN-Server bauen.
+async function ds24Check(key) {
+  let m; try { m = await (await fetch('ds24keys.json', { cache: 'no-cache' })).json(); } catch (e) { return { ok: false, why: 'net' }; }
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key.toUpperCase()));
+  const v = m[[...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 16)];
+  if (!v) return { ok: false, why: 'none' };
+  const [t, id] = v.split(':'); return { ok: true, lic: { [t]: id, k: key, at: Date.now(), ds: 1 } };
+}
 // Ergebnis: {ok, lic} | {ok:false, why:'net'|'refund'|'unknown'|'none'}
 async function checkKey(key) {
+  if (/^NEXUS-/i.test(key)) return ds24Check(key);
   let net = false;
   for (const [p, c] of [['main', SHOP.main], ['addons', SHOP.addons]]) {
     if (!c.id) continue;
@@ -167,14 +177,14 @@ async function checkKey(key) {
 async function addLicense(key) {
   key = String(key || '').trim(); if (!key) return;
   const r = await checkKey(key);
-  if (!r.ok) return toast({ net: 'Keine Verbindung zu Gumroad. Bitte später noch einmal versuchen.', refund: 'Dieser Kauf wurde erstattet, der Schlüssel ist nicht mehr gültig.', unknown: 'Schlüssel gültig, aber die Version wurde nicht erkannt. Bitte im Discord melden.', none: 'Schlüssel nicht gefunden. Bitte genau so einfügen, wie er in der Kaufbestätigung steht.' }[r.why]);
+  if (!r.ok) return toast({ net: 'Keine Verbindung zur Lizenzprüfung. Bitte später noch einmal versuchen.', refund: 'Dieser Kauf wurde erstattet, der Schlüssel ist nicht mehr gültig.', unknown: 'Schlüssel gültig, aber die Version wurde nicht erkannt. Bitte im Discord melden.', none: 'Schlüssel nicht gefunden. Bitte genau so einfügen, wie er in der Kaufbestätigung steht.' }[r.why]);
   S.lic = (S.lic || []).filter(l => l.k !== key).concat(r.lic); save(); render();
   toast('Lizenz freigeschaltet ✓');
 }
 // Erstattete Käufe beim Start entfernen (höchstens alle 7 Tage je Schlüssel; ohne Netz bleibt alles, wie es ist)
 async function recheckLicenses() {
   for (const l of S.lic || []) {
-    if (Date.now() - (l.at || 0) < 7 * 864e5) continue;
+    if (l.ds || Date.now() - (l.at || 0) < 7 * 864e5) continue;
     const r = await checkKey(l.k);
     if (r.ok) l.at = Date.now(); else if (r.why === 'refund' || r.why === 'none') S.lic = S.lic.filter(x => x !== l);
   }
@@ -672,7 +682,7 @@ V.automation = () => `<p class="muted">Jede Regel prüft beim Öffnen der App un
 V.agents = () => `<p class="muted">Agenten bündeln Regeln und Aufgaben. Ohne API-Schlüssel arbeiten sie mit festen Regeln. Mit einem eigenen Anthropic-API-Schlüssel (Einstellungen) kann jeder Agent zusätzlich eine KI-Einschätzung zu deinen Daten schreiben.</p>
   <div class="mkt">${S.agents.map(a => `<div class="card"><b>🤖 ${esc(a.name)}</b><span class="small">${esc(a.goal)}</span><span class="muted small">Regeln: ${a.rules.map(id => TRIG[S.rules.find(r => r.id === id)?.trigger]?.n).filter(Boolean).join(', ') || '–'}${a.inbox ? ' · Posteingang' : ''}${a.packing ? ' · Packlisten' : ''}</span><button class="btn sm primary" data-agent="${a.id}">Ausführen</button>${S.settings.apiKey ? `<button class="btn sm" data-agentai="${a.id}">KI-Einschätzung</button>` : ''}</div>`).join('')}</div>
   <div class="panel" style="margin-top:16px"><h3>Neuer Agent</h3><div class="fgrid"><label>Name<input id="agn" placeholder="z. B. Monatsabschluss-Agent"></label><label>Ziel<input id="agg" placeholder="Was soll er erledigen?"></label><label class="full">Regeln<select id="agr" multiple size="5">${S.rules.map(r => `<option value="${r.id}">${esc(TRIG[r.trigger].n)} (${r.days} T)</option>`).join('')}</select></label></div><button class="btn" id="agadd" style="margin-top:10px">Agent anlegen</button></div><div id="agOut"></div>`;
-V.id = () => { const e = ent(); return `<div class="panel"><h3>Lizenzschlüssel eingeben</h3><p class="muted small">Den Schlüssel findest du in der Kaufbestätigung von Gumroad. Zur Prüfung wird nur der Schlüssel an Gumroad (api.gumroad.com) gesendet, sonst nichts.</p><div class="toolbar" style="margin:0"><input id="licKey" placeholder="XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX" autocomplete="off" style="flex:1;min-width:220px"><button class="btn primary" id="licAdd">Freischalten</button></div>
+V.id = () => { const e = ent(); return `<div class="panel"><h3>Lizenzschlüssel eingeben</h3><p class="muted small">Den Schlüssel findest du in der Kaufbestätigung von Gumroad oder Digistore24. Gumroad-Schlüssel werden bei Gumroad (api.gumroad.com) geprüft, Digistore24-Schlüssel (NEXUS-…) direkt in der App; sonst wird nichts gesendet.</p><div class="toolbar" style="margin:0"><input id="licKey" placeholder="XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX" autocomplete="off" style="flex:1;min-width:220px"><button class="btn primary" id="licAdd">Freischalten</button></div>
   ${(S.lic || []).length ? `<table style="margin-top:12px"><tbody>${S.lic.map((l, i) => `<tr><td>✓ ${l.t ? 'NEXUS ' + esc(TIERS[l.t].n) : esc(EXT.find(x => x.id === l.x)?.n || l.x)}</td><td class="muted small">…${esc(String(l.k).slice(-8))}</td><td><button class="btn sm danger" data-licdel="${i}">Entfernen</button></td></tr>`).join('')}</tbody></table>` : ''}
   ${trialLeft() ? `<p class="note" style="margin-top:12px"><span>7-Tage-Test aktiv, verbleibende Tage:</span> <b>${trialLeft()}</b></p>` : ''}</div>
   <div class="panel"><h3>Versionen</h3><div class="mkt">${Object.entries(TIERS).map(([k, t]) => `<div class="card"><b>${t.n}</b><span class="v" style="font-size:1.1rem">${t.p}</span><span class="muted small">${t.d}</span>${e.tier === k ? '<span class="pill p-green" style="width:fit-content">deine Version</span>' : k === 'free' ? '' : `<a class="btn sm primary" href="${SHOP.main.url}" target="_blank" rel="noopener" data-buytier="${k}">Kaufen</a>`}</div>`).join('')}</div><p class="muted small" style="margin-top:10px">Einmal zahlen, dauerhaft nutzen. Kein Abo, kein Konto. Private Add-ons gibt es auch einzeln für 3,99 € im <a href="#/market">Market</a>. Bezahlt wird über Gumroad; dort gelten auch Widerrufsrecht und Rechnung.</p></div>
