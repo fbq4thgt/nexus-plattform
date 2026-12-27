@@ -21,6 +21,7 @@ NEXUS runs entirely in your browser. No account, no server, no tracking: your da
 - [Subscription finder](https://fbq4thgt.github.io/nexus-plattform/tools/en/subscription-finder.html): open a bank CSV, find recurring charges, price increases and annual renewals (nothing is uploaded)
 - [Cancellation letter generator](https://fbq4thgt.github.io/nexus-plattform/tools/en/cancellation-letter.html): a ready-to-send letter or email to cancel a subscription, gym or contract.
 - [Invoice generator](https://fbq4thgt.github.io/nexus-plattform/tools/en/invoice-generator.html)
+- [Payment reminder generator](https://fbq4thgt.github.io/nexus-plattform/tools/en/payment-reminder.html): friendly reminder, second or final notice for an overdue invoice.
 - [Profit margin calculator](https://fbq4thgt.github.io/nexus-plattform/tools/en/profit-margin-calculator.html)
 - [Subscription cost calculator](https://fbq4thgt.github.io/nexus-plattform/tools/en/subscription-cost-calculator.html)
 - [Freelance rate calculator](https://fbq4thgt.github.io/nexus-plattform/tools/en/freelance-rate-calculator.html)
