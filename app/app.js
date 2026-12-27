@@ -296,7 +296,7 @@ function editRow(mod, id, preset) {
   if (id) $('#del').onclick = () => { if (confirm('Wirklich löschen?')) { S.data[mod] = S.data[mod].filter(x => x.id !== id); save(); closeModal(); render(); } };
 }
 function modDef(mod) { return M[mod] || S.custom[mod]; }
-function lockedView(ext) { const e = EXT.find(x => x.id === ext); return `<div class="panel"><h3>🔒 ${esc(e.n)} nötig</h3><p class="muted">${esc(e.d)}</p><p>Diese Funktion kommt mit der Erweiterung aus NEXUS MARKET.</p><button class="btn primary" onclick="installExt('${ext}')">Erweiterung aktivieren (${esc(e.price)})</button> <a class="btn" href="#/market">Zum Market</a><p class="muted small" style="margin-top:10px">Phase 1: Aktivieren ist eine Demo ohne Zahlung.</p></div>`; }
+function lockedView(ext) { const e = EXT.find(x => x.id === ext); return `<div class="panel"><h3>🔒 ${esc(e.n)} nötig</h3><p class="muted">${esc(e.d)}</p><p>Diese Funktion kommt mit der Erweiterung aus NEXUS MARKET.</p><button class="btn primary" id="extOn" onclick="installExt('${ext}')">Kostenlos aktivieren</button> <a class="btn" href="#/market">Zum Market</a><p class="muted small" style="margin-top:10px">In der Beta sind alle Erweiterungen kostenlos, es gibt keine Zahlung und keine Anmeldung.</p></div>`; }
 
 /* ---------- Ansichten ---------- */
 const V = {};
