@@ -158,18 +158,23 @@ function tierOf(v) { v = String(v || '').toLowerCase(); return /complete|komplet
 function addonOf(v) { v = String(v || '').toLowerCase(); const e = EXT.find(x => PRIV.includes(x.id) && v.includes(x.n.toLowerCase())); return e ? e.id : ''; }
 async function gumVerify(pid, key) {
   const r = await fetch('https://api.gumroad.com/v2/licenses/verify', { method: 'POST', body: new URLSearchParams({ product_id: pid, license_key: key, increment_uses_count: 'false' }) });
+  if (!r.ok && r.status !== 404) throw new Error('gumroad ' + r.status); // nur 404 heißt „gibt es nicht“; 429/5xx = später erneut prüfen
   return r.json();
 }
 // Digistore24-Schlüssel (NEXUS-…): die Liste liegt bei Digistore24, hier nur gekürzte SHA-256-Hashes → 't:plus' | 'x:finance_ai'.
-// DS24-Erstattung: Hash aus ds24keys.json entfernen (tools_src/ds24_revoke.py); die App prüft gespeicherte Schlüssel wöchentlich neu.
+// DS24-Erstattung: python tools_src/ds24_keys.py revoke NEXUS-… (entfernt den Hash aus ds24keys.json), dann deployen; die App prüft gespeicherte Schlüssel wöchentlich neu.
+// Leere oder kaputte Liste zählt als „nicht erreichbar“, damit ein fehlerhaftes Deploy keine bezahlten Lizenzen löscht.
 async function ds24Check(key) {
   let m; try { m = await (await fetch('ds24keys.json', { cache: 'no-cache' })).json(); } catch (e) { return { ok: false, why: 'net' }; }
+  if (!m || typeof m !== 'object' || !Object.keys(m).length) return { ok: false, why: 'net' };
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key.toUpperCase()));
   const v = m[[...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 16)];
   if (!v) return { ok: false, why: 'none' };
   const [t, id] = v.split(':'); return { ok: true, lic: { [t]: id, k: key, at: Date.now(), ds: 1 } };
 }
 // Ergebnis: {ok, lic} | {ok:false, why:'net'|'refund'|'unknown'|'none'}
+// Schlüssel enthalten nie Leerraum; aus Mails kopierte Leer- und unsichtbare Zeichen entfernen. DS24-Schlüssel einheitlich groß.
+const normKey = k => { k = String(k || '').replace(/[\s\u200b-\u200d\u2060\ufeff]+/g, ''); return /^NEXUS-/i.test(k) ? k.toUpperCase() : k; };
 async function checkKey(key) {
   if (/^NEXUS-/i.test(key)) return ds24Check(key);
   let net = false;
@@ -185,7 +190,7 @@ async function checkKey(key) {
   return { ok: false, why: net ? 'net' : 'none' };
 }
 async function addLicense(key) {
-  key = String(key || '').trim(); if (!key) return;
+  key = normKey(key); if (!key) return;
   const r = await checkKey(key);
   if (!r.ok) return toast({ net: 'Keine Verbindung zur Lizenzprüfung. Bitte später noch einmal versuchen.', refund: 'Dieser Kauf wurde erstattet, der Schlüssel ist nicht mehr gültig.', unknown: 'Schlüssel gültig, aber die Version wurde nicht erkannt. Bitte im Discord melden.', none: 'Schlüssel nicht gefunden. Bitte genau so einfügen, wie er in der Kaufbestätigung steht.' }[r.why]);
   S.lic = (S.lic || []).filter(l => l.k !== key).concat(r.lic); save(); render();
