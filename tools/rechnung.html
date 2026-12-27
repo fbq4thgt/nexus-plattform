@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rechnung schreiben kostenlos: Rechnungsvorlage mit allen Pflichtangaben (PDF, ohne Anmeldung)</title>
+<meta name="description" content="Kostenloser Rechnungsgenerator: Rechnung mit allen Pflichtangaben erstellen, mit 19 %, 7 % oder als Kleinunternehmer nach § 19 UStG, und als PDF speichern. Läuft im Browser, ohne Anmeldung.">
+<link rel="alternate" hreflang="de" href="https://fbq4thgt.github.io/nexus-plattform/tools/rechnung.html">
+<link rel="alternate" hreflang="en" href="https://fbq4thgt.github.io/nexus-plattform/tools/en/invoice-generator.html">
+<!--og-->
+<link rel="canonical" href="https://fbq4thgt.github.io/nexus-plattform/tools/rechnung.html">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://fbq4thgt.github.io/nexus-plattform/tools/rechnung.html">
+<meta property="og:title" content="Rechnung schreiben kostenlos: Rechnungsvorlage mit allen Pflichtangaben (PDF, ohne Anmeldung)">
+<meta property="og:description" content="Kostenloser Rechnungsgenerator: Rechnung mit allen Pflichtangaben erstellen, mit 19 %, 7 % oder als Kleinunternehmer nach § 19 UStG, und als PDF speichern. Läuft im Browser, ohne Anmeldung.">
+<meta property="og:image" content="https://fbq4thgt.github.io/nexus-plattform/assets/og/rechnung.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Rechnung schreiben – kostenlos","url":"https://fbq4thgt.github.io/nexus-plattform/tools/rechnung.html","description":"Kostenloser Rechnungsgenerator: Rechnung mit allen Pflichtangaben erstellen, mit 19 %, 7 % oder als Kleinunternehmer nach § 19 UStG, und als PDF speichern. Läuft im Browser, ohne Anmeldung.","applicationCategory":"UtilitiesApplication","operatingSystem":"Any (browser)","inLanguage":"de","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+<!--/og-->
+<link rel="stylesheet" href="../assets/nexus.css">
+<style>
+#inv{background:#fff;color:#111;border-radius:12px;padding:32px;margin-top:16px;border:1px solid var(--border)}
+#inv table{width:100%;border-collapse:collapse}#inv th,#inv td{border-bottom:1px solid #ddd;padding:6px 4px;text-align:left}#inv td.r,#inv th.r{text-align:right}
+.items input{min-width:0}.items .row{display:grid;grid-template-columns:3fr 1fr 1fr auto;gap:6px;margin-bottom:6px}
+@media print{body *{visibility:hidden}#inv,#inv *{visibility:visible}#inv{position:absolute;left:0;top:0;width:100%;margin:0;border:0;border-radius:0}}
+</style>
+</head>
+<body>
+<div class="nav"><div class="in"><b><a href="../index.html" style="color:inherit;text-decoration:none">NEXUS</a></b><a href="rechnung.html">Rechnung</a><a href="abo-finder.html">Abo-Finder</a><a href="kuendigung.html">Kündigungsschreiben</a><a href="notice-period.html">Kündigungsfrist</a><a href="profit-calculator.html">Gewinnmarge</a><a href="hourly-rate.html">Stundensatz</a><a href="flight-compensation.html">Fluggastrechte</a><a href="wedding-budget.html">Hochzeitsbudget</a><a href="expense-tracker.html">Ausgaben</a><span class="spacer"></span><a href="en/invoice-generator.html" class="small">English</a><a class="btn primary" href="../app/index.html">App öffnen</a></div></div>
+<div class="wrap">
+<span class="badge b-success">Kostenloses Tool</span>
+<h1 style="margin-top:.4em">Rechnung schreiben – kostenlos</h1>
+<p>Felder ausfüllen, Vorschau prüfen und auf <b>Drucken / als PDF speichern</b> klicken. Es wird nichts hochgeladen; deine Absenderdaten merkt sich nur dieser Browser, damit die nächste Rechnung schneller geht.</p>
+<div class="box bordered">
+  <div class="grid g3">
+    <label>Dein Name / Firma<input id="from" value="Erika Muster Grafikdesign"></label>
+    <label>Deine Anschrift<input id="fromAddr" value="Musterstraße 1, 12345 Musterstadt"></label>
+    <label>Steuernummer oder USt-IdNr.<input id="taxId" value="12/345/67890"></label>
+    <label>Kunde<input id="to" value="Beispiel GmbH"></label>
+    <label>Anschrift des Kunden<input id="toAddr" value="Kundenweg 22, 54321 Beispielstadt"></label>
+    <label>Rechnungsnummer<input id="no" value="2027-001"></label>
+    <label>Rechnungsdatum<input id="date" type="date"></label>
+    <label>Leistungsdatum oder -zeitraum<input id="perf" value="Dezember 2026"></label>
+    <label>Zahlungsziel (Tage)<input id="terms" type="number" value="14"></label>
+    <label>Umsatzsteuer<select id="vat"><option value="19">19 %</option><option value="7">7 %</option><option value="0">0 % – Kleinunternehmer (§ 19 UStG)</option></select></label>
+    <label>Bankverbindung<input id="pay" value="IBAN DE00 0000 0000 0000 0000 00 · Musterbank"></label>
+    <label>E-Mail / Telefon (optional)<input id="fromMail" value="hallo@example.com"></label>
+  </div>
+  <h3>Positionen</h3>
+  <div class="items" id="items"></div>
+  <button class="btn" id="add">+ Position</button>
+  <button class="btn primary" id="print">Drucken / als PDF speichern</button>
+  <div id="hint" class="note" hidden style="margin-top:10px"></div>
+</div>
+<div id="inv"></div>
+<h2>Diese Angaben gehören auf jede Rechnung</h2>
+<p>Für Rechnungen über 250 € nennt § 14 Abs. 4 UStG unter anderem: vollständigen Namen und Anschrift von dir und deinem Kunden, deine Steuernummer oder USt-IdNr., das Rechnungsdatum, eine fortlaufende Rechnungsnummer, Menge und Art der Leistung, den Zeitpunkt der Leistung, das Entgelt, den Steuersatz und den Steuerbetrag – oder den Hinweis auf eine Steuerbefreiung, etwa als Kleinunternehmer. Der Generator fragt genau diese Felder ab und zeigt an, wenn eines fehlt.</p>
+<p>Für Rechnungen an andere Unternehmen gilt in Deutschland seit 2025 schrittweise die Pflicht zur E-Rechnung (XRechnung, ZUGFeRD). In der Übergangszeit sind PDF-Rechnungen unter Bedingungen noch erlaubt, Kleinunternehmer sind ausgenommen. Prüfe, was für dich gilt.</p>
+<table><thead><tr><th>Weg</th><th>Gut für</th><th>Grenze</th></tr></thead><tbody>
+<tr><td>Word-/Excel-Vorlage</td><td>gelegentliche Rechnung</td><td>Nummern und Summen von Hand, Pflichtangaben leicht vergessen</td></tr>
+<tr><td>Dieser Generator</td><td>schnelle, vollständige Rechnung als PDF</td><td>keine Kundenliste, kein Überblick über offene Rechnungen</td></tr>
+<tr><td>NEXUS BUSINESS</td><td>Kunden, Angebote → Rechnungen, offene Posten, Zahlungserinnerung, wiederkehrende Rechnungen</td><td>Daten einmal eintragen</td></tr>
+</tbody></table>
+<div class="box bordered" style="margin-top:24px"><span class="badge b-info">Mehr als eine Rechnung im Monat?</span><p class="titlelg">NEXUS BUSINESS: Kunden, Angebote und Rechnungen an einem Ort</p><p class="small" style="margin:0">Kunden speichern, aus einem angenommenen Angebot mit einem Klick die Rechnung machen, sehen, was noch offen ist, und erinnert werden, wenn etwas überfällig ist. Kostenlos, im Browser, ohne Konto.</p><a class="btn primary" href="../app/index.html#/invoices">Rechnungen in NEXUS öffnen</a></div>
+<div class="box bordered" style="margin-top:24px;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:220px"><b>Fragen, Ideen oder ein Fehler?</b><br><span class="small">Komm in den NEXUS-Discord: Hilfe zu den Rechnern und zur App, Feature-Wünsche, Updates. Kostenlos, keine Werbung.</span></div><a class="btn primary" href="https://discord.gg/SpCWqRawbZ" rel="noopener" data-discord>Discord beitreten</a></div>
+<p class="caption" style="margin-top:20px">Alles wird in deinem Browser berechnet. Vorlage ohne Gewähr, keine Steuerberatung.</p>
+</div>
+<script>
+const $=id=>document.getElementById(id),n=v=>Number(String(v).replace(',','.'))||0,esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const eur=v=>v.toLocaleString('de-DE',{style:'currency',currency:'EUR'}),fd=s=>s?new Date(s+'T00:00:00').toLocaleDateString('de-DE'):'';
+const KEEP=['from','fromAddr','fromMail','taxId','vat','pay','terms'];
+// Steuer je Rechnung auf den Cent gerundet
+function totals(items,vat){const net=items.reduce((a,i)=>a+n(i.q)*n(i.p),0),t=Math.round(net*n(vat))/100;return{net,tax:t,total:net+t}}
+window.totals=totals;
+let items=[{d:'Logo-Entwicklung',q:1,p:450},{d:'Webseiten-Entwürfe (Stunden)',q:6,p:55}];
+function drawItems(){$('items').innerHTML=items.map((i,k)=>`<div class="row"><input data-k="${k}" data-f="d" value="${esc(i.d)}" placeholder="Leistung"><input data-k="${k}" data-f="q" type="number" step="any" value="${i.q}" placeholder="Menge"><input data-k="${k}" data-f="p" type="number" step="any" value="${i.p}" placeholder="Einzelpreis netto"><button class="btn sm" data-del="${k}" aria-label="Position entfernen">×</button></div>`).join('');
+ document.querySelectorAll('[data-f]').forEach(e=>e.oninput=()=>{items[e.dataset.k][e.dataset.f]=e.value;draw()});document.querySelectorAll('[data-del]').forEach(e=>e.onclick=()=>{items.splice(+e.dataset.del,1);drawItems();draw()});}
+function draw(){const vat=n($('vat').value),klein=$('vat').value==='0',t=totals(items,vat),d=$('date').value,due=d?new Date(new Date(d+'T00:00:00').getTime()+n($('terms').value)*864e5).toISOString().slice(0,10):'';
+ $('inv').innerHTML=`<div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap"><div><h2 style="margin:0">${esc($('from').value)}</h2><div>${esc($('fromAddr').value)}</div><div>${esc($('fromMail').value)}</div><div>Steuernr./USt-IdNr.: ${esc($('taxId').value)}</div></div><div style="text-align:right"><h2 style="margin:0">RECHNUNG</h2><div>Nr. ${esc($('no').value)}</div><div>Datum: ${fd(d)}</div><div>Leistung: ${esc($('perf').value)}</div></div></div>
+ <p style="margin-top:20px"><b>An</b><br>${esc($('to').value)}<br>${esc($('toAddr').value)}</p>
+ <table><thead><tr><th>Leistung</th><th class="r">Menge</th><th class="r">Einzelpreis</th><th class="r">Betrag</th></tr></thead><tbody>${items.map(i=>`<tr><td>${esc(i.d)}</td><td class="r">${n(i.q).toLocaleString('de-DE')}</td><td class="r">${eur(n(i.p))}</td><td class="r">${eur(n(i.q)*n(i.p))}</td></tr>`).join('')}</tbody>
+ <tfoot>${klein?'':`<tr><td colspan="3" class="r">Nettobetrag</td><td class="r">${eur(t.net)}</td></tr><tr><td colspan="3" class="r">Umsatzsteuer ${vat} %</td><td class="r">${eur(t.tax)}</td></tr>`}<tr><td colspan="3" class="r"><b>Rechnungsbetrag</b></td><td class="r" id="totalDue"><b>${eur(t.total)}</b></td></tr></tfoot></table>
+ ${klein?'<p style="margin-top:16px">Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.</p>':''}
+ <p style="margin-top:20px">Bitte überweisen Sie den Betrag bis zum ${fd(due)} unter Angabe der Rechnungsnummer. ${esc($('pay').value)}</p>`;
+ const miss=[['from','Name/Firma'],['fromAddr','deine Anschrift'],['taxId','Steuernummer oder USt-IdNr.'],['to','Kunde'],['toAddr','Anschrift des Kunden'],['no','Rechnungsnummer'],['perf','Leistungsdatum']].filter(([k])=>!$(k).value.trim()).map(([,l])=>l);
+ if(!items.some(i=>String(i.d).trim()&&n(i.q)))miss.push('mindestens eine Position');
+ $('hint').hidden=!miss.length;$('hint').textContent=miss.length?'Es fehlen Pflichtangaben: '+miss.join(', ')+'.':'';
+ const keep={};KEEP.forEach(k=>keep[k]=$(k).value);localStorage.setItem('nexus.rechnung',JSON.stringify(keep));}
+try{const k=JSON.parse(localStorage.getItem('nexus.rechnung'));if(k)KEEP.forEach(x=>{if(k[x]!=null)$(x).value=k[x]})}catch(e){}
+$('date').value=new Date().toISOString().slice(0,10);
+document.querySelectorAll('.box input,.box select').forEach(i=>i.addEventListener('input',draw));
+$('add').onclick=()=>{items.push({d:'',q:1,p:0});drawItems();draw()};$('print').onclick=()=>window.print();
+drawItems();draw();
+</script>
+</body>
+</html>
