@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Your Life in Weeks: life calendar with 4,680 boxes (free, printable)</title>
+<meta name="description" content="Enter your birthday and see your life as a grid of weeks – weeks lived filled in, one row per year. With stats and a printable poster. Free, no sign-up, nothing is stored.">
+<link rel="alternate" hreflang="de" href="https://fbq4thgt.github.io/nexus-plattform/tools/leben-in-wochen.html">
+<link rel="alternate" hreflang="en" href="https://fbq4thgt.github.io/nexus-plattform/tools/en/life-in-weeks.html">
+<!--og-->
+<link rel="canonical" href="https://fbq4thgt.github.io/nexus-plattform/tools/en/life-in-weeks.html">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://fbq4thgt.github.io/nexus-plattform/tools/en/life-in-weeks.html">
+<meta property="og:title" content="Your Life in Weeks: life calendar with 4,680 boxes (free, printable)">
+<meta property="og:description" content="Enter your birthday and see your life as a grid of weeks – weeks lived filled in, one row per year. With stats and a printable poster. Free, no sign-up, nothing is stored.">
+<meta property="og:image" content="https://fbq4thgt.github.io/nexus-plattform/assets/og/en-life-in-weeks.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Your life in weeks","url":"https://fbq4thgt.github.io/nexus-plattform/tools/en/life-in-weeks.html","description":"Enter your birthday and see your life as a grid of weeks – weeks lived filled in, one row per year. With stats and a printable poster. Free, no sign-up, nothing is stored.","applicationCategory":"UtilitiesApplication","operatingSystem":"Any (browser)","inLanguage":"en","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+<!--/og-->
+<link rel="stylesheet" href="../../assets/nexus.css">
+<style>
+#grid{display:grid;grid-template-columns:repeat(52,1fr);gap:2px;margin-top:14px}#grid i{aspect-ratio:1;border:1px solid var(--border);border-radius:2px}#grid i.l{background:currentColor;border-color:currentColor}#grid i.n{background:#f59e0b;border-color:#f59e0b}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.stats div{border:1px solid var(--border);border-radius:12px;padding:12px}.stats b{display:block;font-size:1.5rem}
+@media print{.nav,.noprint{display:none!important}#grid{gap:1.5px}}
+</style>
+</head>
+<body>
+<div class="nav"><div class="in"><b><a href="../../en.html" style="color:inherit;text-decoration:none">NEXUS</a></b><span class="spacer"></span><a href="../leben-in-wochen.html" class="small">Deutsch</a><a class="btn primary" href="../../app/index.html">Open app</a></div></div>
+<div class="wrap">
+<span class="badge b-success noprint">Free tool</span>
+<h1 style="margin-top:.4em">Your life in weeks</h1>
+<p class="noprint">Every box is one week, every row one year – up to age 90 that is 4,680 boxes. The filled ones you have already lived. Sounds grim, but it works more like a wake-up call: what will you do with the next 52?</p>
+<div class="box bordered noprint"><div class="grid g3">
+ <label>Date of birth<input id="bd" type="date" value="1995-06-15"></label>
+ <label>Show up to age<select id="yrs"><option>80</option><option selected>90</option><option>100</option></select></label>
+ <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><button class="btn primary" id="shr">Share</button><button class="btn" id="prt">Print as poster</button></div>
+</div></div>
+<div class="box bordered" style="margin-top:16px">
+ <div class="stats" aria-live="polite"><div><b id="sl"></b><span class="small">weeks lived</span></div><div><b id="sr"></b><span class="small" id="srl"></span></div><div><b id="sp"></b><span class="small">done</span></div><div><b id="ss"></b><span class="small">summers left</span></div><div><b id="sn"></b><span class="small">weeks to your next birthday</span></div></div>
+ <div id="grid" role="img"></div>
+</div>
+<div class="noprint">
+<h2>What do I do with this?</h2><p>The idea comes from Tim Urban's essay "Your Life in Weeks": seeing your life as a finite number of weeks makes it harder to put things off. Print the grid, hang it up and mark the big moments. Then write down what should happen in the next 52 boxes.</p><p>To follow through: in <b>NEXUS LIFE</b> you set goals with a target and a deadline and track your progress – free, in your browser.</p>
+<div class="box bordered" style="margin-top:24px"><span class="badge b-info">Turn weeks into goals</span><p class="titlelg">NEXUS LIFE: goals, tasks and money in one place</p><p class="small" style="margin:0">Set your goals for 2027, track progress and keep your budget and dates in view. Free, in your browser, no account.</p><a class="btn primary" href="../../app/index.html#/goals">Set goals in NEXUS</a></div>
+<div class="box bordered" style="margin-top:24px;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:220px"><b>What will you do with the next 52 weeks?</b><br><span class="small">Share your resolutions in the NEXUS Discord or suggest a tool. Free, no ads.</span></div><a class="btn primary" href="https://discord.gg/SpCWqRawbZ" rel="noopener" data-discord>Join the Discord</a></div>
+<p class="caption" style="margin-top:20px">Your birthday stays in your browser; nothing is sent. 90 years is a round assumption, not a forecast.</p>
+</div>
+</div>
+<script>
+const C={"st": {"lived": "weeks lived", "left": "weeks until {y}", "pct": "done", "sum": "summers left", "nextB": "weeks to your next birthday"}, "share": "Share", "copied": "Copied ✓", "text": "I have lived {lived} weeks – {pct} of 90 years. How many have you?", "loc": "en-US"};
+const $=id=>document.getElementById(id),KEY='nexus.lifeweeks',W=7*864e5;
+// Wochen seit Geburt (volle Wochen), Zeile = Lebensjahr
+function weeks(bd,now){const b=new Date(bd+'T00:00:00'),lived=Math.max(0,Math.floor((now-b)/W));let nb=new Date(b);nb.setFullYear(now.getFullYear());if(nb<=now)nb.setFullYear(now.getFullYear()+1);
+ const age=now.getFullYear()-b.getFullYear()-((now.getMonth()<b.getMonth()||(now.getMonth()==b.getMonth()&&now.getDate()<b.getDate()))?1:0);const lb=new Date(nb);lb.setFullYear(nb.getFullYear()-1);return{lived,age,toBday:Math.ceil((nb-now)/W),inYear:Math.min(51,Math.floor((now-lb)/W))}}
+window.weeks=weeks;
+try{const s=localStorage.getItem(KEY);if(s)$('bd').value=s}catch(e){}
+let last={};
+function draw(){if(!$('bd').value)return;const y=+$('yrs').value,r=weeks($('bd').value,new Date()),tot=y*52,lived=Math.min(r.lived,tot),fmt=v=>v.toLocaleString(C.loc),pct=Math.min(100,lived/(90*52)*100).toFixed(1).replace('.',C.loc.startsWith('de')?',':'.')+' %';
+ // Raster: 52 Kästchen je Lebensjahr, aktuelles Jahr ab letztem Geburtstag
+ const inYear=r.inYear,cells=[];for(let a=0;a<y;a++)for(let w=0;w<52;w++){const c=a<r.age||(a===r.age&&w<inYear)?'l':(a===r.age&&w===inYear?'n':'');cells.push(c?`<i class="${c}"></i>`:'<i></i>')}
+ $('grid').innerHTML=cells.join('');$('grid').setAttribute('aria-label',fmt(lived)+' / '+fmt(tot));
+ $('sl').textContent=fmt(r.lived);$('sr').textContent=fmt(Math.max(0,tot-r.lived));$('srl').textContent=C.st.left.replace('{y}',y);$('sp').textContent=pct;$('ss').textContent=Math.max(0,y-r.age-(new Date().getMonth()>7?1:0));$('sn').textContent=r.toBday;
+ last={lived:fmt(r.lived),pct};localStorage.setItem(KEY,$('bd').value);}
+$('bd').oninput=draw;$('yrs').onchange=draw;$('prt').onclick=()=>print();
+$('shr').onclick=async()=>{const txt=C.text.replace('{lived}',last.lived).replace('{pct}',last.pct),u=location.origin+location.pathname;
+ if(navigator.share)try{await navigator.share({title:document.title,text:txt,url:u});return}catch(e){}
+ try{await navigator.clipboard.writeText(txt+' '+u);$('shr').textContent=C.copied;setTimeout(()=>$('shr').textContent=C.share,2500)}catch(e){prompt('',txt+' '+u)}};
+draw();
+</script>
+</body>
+</html>
