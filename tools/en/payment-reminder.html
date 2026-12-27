@@ -39,7 +39,7 @@
     <label>Invoice date<input id="idate" type="date"></label>
     <label>Was due on<input id="due" type="date"></label>
     <label>Amount outstanding<input id="amt" type="number" step="any" placeholder="780"></label>
-    <label>Currency<select id="cur"><option>USD</option><option>EUR</option><option selected>GBP</option><option>CAD</option><option>AUD</option></select></label>
+    <label>Currency<select id="cur"><option selected>USD</option><option>EUR</option><option>GBP</option><option>CAD</option><option>AUD</option></select></label>
     <label>New deadline (days from today)<input id="days" type="number" value="7"></label>
     <label>Late fee (optional)<input id="fee" type="number" step="any" placeholder="0"></label>
     <label>Payment details<input id="pay" placeholder="Bank 12-34-56 · Account 12345678"></label>
@@ -82,6 +82,7 @@ window.letter=letter;
 function form(){return {stage:+$('stage').value,from:v('from'),to:v('to'),no:v('no'),idate:$('idate').value,due:$('due').value,amt:$('amt').value,cur:$('cur').value,days:$('days').value,fee:$('fee').value,pay:v('pay')}}
 const KEEP=['from','pay','cur'];
 function upd(){const r=letter(form());$('letter').textContent=r.text;$('mailto').href='mailto:?subject='+encodeURIComponent(r.subj)+'&body='+encodeURIComponent(r.text);const k={};KEEP.forEach(x=>k[x]=$(x).value);localStorage.setItem('nexus.reminder',JSON.stringify(k));}
+{const L=(navigator.language||'').toLowerCase(),c=L.startsWith('en-us')?'USD':L.startsWith('en-ca')?'CAD':L.startsWith('en-au')?'AUD':L.startsWith('en-gb')?'GBP':L.startsWith('en-ie')||L.startsWith('de')?'EUR':null;if(c)document.getElementById('cur').value=c;}
 try{const k=JSON.parse(localStorage.getItem('nexus.reminder'));if(k)KEEP.forEach(x=>{if(k[x])$(x).value=k[x]})}catch(e){}
 document.querySelectorAll('input,select').forEach(i=>i.addEventListener('input',upd));
 $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('letter').textContent);$('copy').textContent='Copied ✓'}catch(e){const r=document.createRange();r.selectNodeContents($('letter'));getSelection().removeAllRanges();getSelection().addRange(r);$('copy').textContent='Selected – press Ctrl+C'}setTimeout(()=>$('copy').textContent='Copy text',2500)});

@@ -5,7 +5,8 @@ const NX_LANG = localStorage.getItem('nexus.lang') || ((navigator.language || 'd
   document.documentElement.lang = 'en';
   const D = window.NX_EN || {};
   const tr = s => { if (D[s] !== undefined) return D[s]; const k = s.trim(), x = D[k]; return x === undefined ? undefined : s.replace(k, () => x); }; // Leerzeichen am Rand (z. B. vor Links) behalten
-  const t = s => { const x = tr(s); if (x !== undefined) return x; const p = pat(s); return p ?? s; };
+  const sym = x => (window.NXSYM && window.NXSYM !== '€' && typeof x === 'string' ? x.replace(/ €$/, ' ' + window.NXSYM) : x); // Feldnamen wie „Amount €“ in der gewählten Währung
+  const t = s => { const x = tr(s); if (x !== undefined) return sym(x); const p = pat(s); return sym(p ?? s); };
   const parts = (s, sep) => { const a = s.split(sep); const b = a.map(x => tr(x) ?? pat(x) ?? x); return b.some((x, i) => x !== a[i]) ? b.join(sep) : null; };
   const WD = { 'Mo.': 'Mon', 'Di.': 'Tue', 'Mi.': 'Wed', 'Do.': 'Thu', 'Fr.': 'Fri', 'Sa.': 'Sat', 'So.': 'Sun' };
   const P = [
@@ -15,7 +16,7 @@ const NX_LANG = localStorage.getItem('nexus.lang') || ((navigator.language || 'd
     [/^🔒 (.+) nötig$/, (m, a) => `🔒 ${a} required`], [/^Für: (.+)$/, (m, a) => 'For: ' + a.split(/( und |, )/).map(x => x === ' und ' ? ' and ' : x === ', ' ? x : t(x)).join('')],
     [/^Erweiterung aktivieren \((.+)\)$/, (m, a) => `Activate extension (${a.replace('/Monat', '/month').replace('einmalig', 'one-off')})`],
     [/^Automation: (.+)$/, (m, a) => 'Automation: ' + t(a)], [/^Regeln: (.+)$/, (m, a) => 'Rules: ' + a.split(/(, | · )/).map(x => /^(, | · )$/.test(x) ? x : x === 'Posteingang' ? 'Inbox' : x === 'Packlisten' ? 'Packing lists' : t(x)).join('')],
-    [/^(.+) €\/Monat$/, (m, a) => tr(a) && `${tr(a)} €/month`], [/^(Ausgaben|Einnahmen|Bisher) (\d{4}-\d{2})$/, (m, a, d) => ({ Ausgaben: 'Expenses', Einnahmen: 'Income', Bisher: 'So far' })[a] + ' ' + d],
+    [/^(.+) €\/Monat$/, (m, a) => tr(a) && `${tr(a)} ${window.NXSYM || '€'}/month`], [/^(Ausgaben|Einnahmen|Bisher) (\d{4}-\d{2})$/, (m, a, d) => ({ Ausgaben: 'Expenses', Einnahmen: 'Income', Bisher: 'So far' })[a] + ' ' + d],
     [/^Tag (\d+) von (\d+)$/, (m, a, b) => `Day ${a} of ${b}`], [/^KW ab (.+)$/, (m, a) => 'Week from ' + a], [/^Fixkosten (.+)\/Monat$/, (m, a) => `Fixed costs ${a}/month`],
     [/^(Gesamt|Netto|Datum) (.+)$/, (m, a, b) => ({ Gesamt: 'Total', Netto: 'Net', Datum: 'Date' })[a] + ' ' + b], [/^USt (.+)$/, (m, a) => 'VAT ' + a], [/^gültig bis (.+)$/, (m, a) => 'valid until ' + a],
     [/^Richtwert (.+)$/, (m, a) => 'Guide value ' + a], [/^(\d+) (Einträge|überfällig|Rechnungen|offen|überschritten|Aufträge)$/, (m, n, a) => `${n} ${({ Einträge: 'entries', überfällig: 'overdue', Rechnungen: 'invoices', offen: 'open', überschritten: 'exceeded', Aufträge: 'jobs' })[a]}`],

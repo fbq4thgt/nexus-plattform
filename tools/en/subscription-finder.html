@@ -60,7 +60,8 @@
 <script src="../../app/bank.js"></script>
 <script>
 const $=id=>document.getElementById(id),B=window.NXBank,esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const eur=v=>(Number(v)||0).toLocaleString('en-IE',{style:'currency',currency:'EUR'}),fd=s=>s?new Date(s+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
+const LG=/^en/i.test(navigator.language||'')?navigator.language:'en-IE',CU=/^en-us/i.test(LG)?'USD':/^en-ca/i.test(LG)?'CAD':/^en-au/i.test(LG)?'AUD':/^en-gb/i.test(LG)?'GBP':'EUR';// Währung/Datum nach Browsersprache
+const eur=v=>(Number(v)||0).toLocaleString(LG,{style:'currency',currency:CU}),fd=s=>s?new Date(s+'T00:00:00').toLocaleDateString(LG,{day:'numeric',month:'short',year:'numeric'}):'';
 const IV={monatlich:'monthly','jährlich':'yearly'};
 const tile=(k,v,c='t-blue')=>`<div class="tile ${c}"><span class="xs">${k.toUpperCase()}</span><span class="titlexl">${v}</span></div>`;
 // CSV text → result; also used by tests (window.run).

@@ -44,7 +44,7 @@
     <label>Invoice number<input id="no" value="INV-001"></label>
     <label>Invoice date<input id="date" type="date"></label>
     <label>Payment terms (days)<input id="terms" type="number" value="14"></label>
-    <label>Currency<select id="cur"><option>USD</option><option>EUR</option><option selected>GBP</option><option>CAD</option><option>AUD</option></select></label>
+    <label>Currency<select id="cur"><option selected>USD</option><option>EUR</option><option>GBP</option><option>CAD</option><option>AUD</option></select></label>
     <label>Tax rate (%)<input id="tax" type="number" step="any" value="20"></label>
     <label>Tax label<input id="taxLbl" value="VAT"></label>
     <label>Payment details<input id="pay" value="Bank: 12-34-56 · Account 12345678"></label>
@@ -77,6 +77,7 @@ function draw(){const c=$('cur').value,m=v=>v.toLocaleString('en-GB',{style:'cur
  <tfoot><tr><td colspan="3" class="r">Subtotal</td><td class="r">${m(t.net)}</td></tr><tr><td colspan="3" class="r">${esc($('taxLbl').value)} ${n($('tax').value)} %</td><td class="r">${m(t.tax)}</td></tr><tr><td colspan="3" class="r"><b>Total due</b></td><td class="r" id="totalDue"><b>${m(t.total)}</b></td></tr></tfoot></table>
  <p style="margin-top:20px">Please pay by ${due}. ${esc($('pay').value)}</p>`;
  const keep={};KEEP.forEach(k=>keep[k]=$(k).value);localStorage.setItem('nexus.invgen',JSON.stringify(keep));}
+{const L=(navigator.language||'').toLowerCase(),c=L.startsWith('en-us')?'USD':L.startsWith('en-ca')?'CAD':L.startsWith('en-au')?'AUD':L.startsWith('en-gb')?'GBP':L.startsWith('en-ie')||L.startsWith('de')?'EUR':null;if(c)document.getElementById('cur').value=c;}
 try{const k=JSON.parse(localStorage.getItem('nexus.invgen'));if(k)KEEP.forEach(x=>{if(k[x]!=null)$(x).value=k[x]})}catch(e){}
 $('date').value=new Date().toISOString().slice(0,10);
 document.querySelectorAll('.box input,.box select').forEach(i=>i.addEventListener('input',draw));

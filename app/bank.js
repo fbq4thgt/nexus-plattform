@@ -20,8 +20,13 @@ function parseCSV(text) {
 function deNum(v) { v = String(v ?? '').replace(/[€\s]/g, ''); if (/,\d{1,2}$/.test(v)) v = v.replace(/\./g, '').replace(',', '.'); else v = v.replace(/,/g, ''); const n = Number(v); return isFinite(n) ? n : NaN; }
 // us: Datei schreibt Monat/Tag/Jahr (siehe usDates); sonst gilt Tag/Monat/Jahr wie in UK/IE/EU.
 function anyDate(v, us) { v = String(v || '').trim(); let m = v.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})$/); if (m) return toIso(m[1], m[2], m[3]); m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/); if (m) return us || +m[2] > 12 ? toIso(m[2], m[1], m[3]) : toIso(m[1], m[2], m[3]); m = v.match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[0].slice(0, 10) : ''; }
-// Schrägstrich-Daten: Steht irgendwo an zweiter Stelle eine Zahl über 12, ist die Datei Monat/Tag/Jahr.
-function usDates(rows, col) { return col >= 0 && rows.some(r => { const m = String(r[col] || '').trim().match(/^(\d{1,2})\/(\d{1,2})\//); return m && +m[2] > 12; }); }
+// Schrägstrich-Daten: Zahl über 12 an zweiter Stelle = Monat/Tag/Jahr, an erster Stelle = Tag/Monat/Jahr.
+// Ohne Beleg (alle Tage ≤ 12) entscheidet die Browsersprache: en-US liest Monat/Tag.
+function usDates(rows, col, pref = typeof navigator !== 'undefined' && /^en-us\b/i.test(navigator.language || '')) {
+  if (col < 0) return false; let us = false, eu = false;
+  for (const r of rows) { const m = String(r[col] || '').trim().match(/^(\d{1,2})\/(\d{1,2})\//); if (m) { if (+m[2] > 12) us = true; if (+m[1] > 12) eu = true; } }
+  return us || (!eu && pref);
+}
 function detectCols(head) {
   const f = (...res) => { for (const re of res) { const i = head.findIndex(h => re.test(h)); if (i >= 0) return i; } return -1; };
   // Empfänger zuerst; eine getrennte Auftraggeber-Spalte (DKB) gilt nur für Eingänge. Betrag exakt vor „Ursprungsbetrag“ (Sparkasse).
