@@ -18,14 +18,14 @@ const fmtD = s => s ? parseD(s).toLocaleDateString(LOC) : '';
 const dueP = s => { const d = daysUntil(s); if (d === null) return ''; const c = d < 0 ? 'p-red' : d <= 14 ? 'p-amber' : 'p-green'; return `<span class="pill ${c}">${d < 0 ? 'seit ' + -d + ' T' : d === 0 ? 'heute' : 'in ' + d + ' T'}</span>`; };
 
 /* ---------- Pläne, Erweiterungen, Branchen ---------- */
-const PLANS = {
-  free: { n: 'Free', p: '0 €', business: false },
-  premium: { n: 'Consumer Premium', p: '4,99–14,99 €/Monat', business: false },
-  pro: { n: 'Business Pro', p: '39–199 €/Monat', business: true },
-  enterprise: { n: 'Business Enterprise', p: 'ab 299 €/Monat', business: true },
-};
+/* Versionen (einmalig, Gumroad hektarson). LIFE-Grundfunktionen sind immer kostenlos. */
+const PRIV = ['finance_ai', 'realestate', 'petpro', 'travel', 'claims', 'skills', 'estate'];
+const BIZX = ['scheduler', 'invoice_auto', 'supply', 'opps', 'tenders', 'revpilot', 'inv_intel'];
+const TIERS = { free: { n: 'Free', p: '0 €', d: 'LIFE-Grundfunktionen' }, plus: { n: 'Plus', p: '19 €', d: 'LIFE + alle 7 privaten Add-ons' }, business: { n: 'Business', p: '49 €', d: 'BUSINESS-Bereich + alle 7 Business-Add-ons' }, complete: { n: 'Komplett', p: '69 €', d: 'Alles: LIFE, BUSINESS und alle 14 Add-ons' } };
+const SHOP = { main: { id: 'rwYsX3qbFqmOB4sKge64XA==', url: 'https://hektarson.gumroad.com/l/nexus' }, addons: { id: 'OxpbO_pleXpXjqxsItOusA==', url: 'https://hektarson.gumroad.com/l/nexus-addons' } };
+const TRIAL_DAYS = 7;
 const EXT = [
-  { id: 'finance_ai', n: 'Advanced Finance AI', buyer: 'Privatpersonen und Unternehmen', price: '3,99 €/Monat', d: 'Ausgaben nach Kategorien, Monatsvergleich und Prognose für das Monatsende.', unlock: ['forecast'] },
+  { id: 'finance_ai', n: 'Finance Forecast', buyer: 'Privatpersonen und Unternehmen', price: '3,99 €/Monat', d: 'Ausgaben nach Kategorien, Monatsvergleich und Prognose für das Monatsende.', unlock: ['forecast'] },
   { id: 'realestate', n: 'Real Estate Manager', buyer: 'Vermieter', price: '9,99 €/Monat', d: 'Objekte, Mieter, Sollmiete und Zahlungseingang, offene Mieten auf einen Blick.', unlock: ['properties'] },
   { id: 'petpro', n: 'Pet Care Pro', buyer: 'Haustierbesitzer', price: '1,99 €/Monat', d: 'Impf- und Tierarzterinnerungen automatisch als Aufgabe.', unlock: ['rule:vaccineDue'] },
   { id: 'scheduler', n: 'Employee Scheduler', buyer: 'Unternehmen', price: '14,99 €/Monat', d: 'Wochen-Schichtplan mit Stunden, Kosten und Überstundenwarnung.', unlock: ['shifts'] },
@@ -56,7 +56,7 @@ const PROFILES = {
   vermieter: { n: 'Vermieter', d: 'Objekte, Mieter, offene Mieten, Verträge und Wartung.', plan: 'free', ext: ['realestate', 'finance_ai'], go: 'properties' },
 };
 function applyProfile(k) {
-  const p = PROFILES[k]; S.plan = p.plan; p.ext.forEach(e => S.ext.includes(e) || S.ext.push(e)); S.profile = k;
+  const p = PROFILES[k]; S.profile = k;
   if (p.ind) INDUSTRY[p.ind].services.forEach(s => { if (!S.data.services.some(x => x.name === s[0])) S.data.services.push({ id: uid(), name: s[0], price: s[1], cost: s[2], unit: s[3] }); });
   save(); location.hash = '#/' + p.go; render(); toast('Eingerichtet: ' + p.n);
 }
@@ -125,11 +125,61 @@ const LOCK = { forecast: 'finance_ai', properties: 'realestate', shifts: 'schedu
 let S = load();
 function blank() {
   const data = {}; Object.keys(M).forEach(k => data[k] = []); data.invoices = []; data.shifts = {}; data.inbox = [];
-  return { v: 1, data, custom: {}, ext: [], plan: 'free', user: { name: '', email: '' }, brand: { name: 'NEXUS', sub: 'One platform.', accent: '#7c9cff' }, rules: defaultRules(), agents: defaultAgents(), settings: { minMargin: 20, footer: false, apiKey: '', model: 'claude-haiku-5-5', budgets: {}, tenderKw: '', rev: { price: 49, start: 20, newPm: 8, churn: 3 } }, ref: uid().toUpperCase(), demo: false };
+  return { v: 1, data, custom: {}, ext: [], lic: [], trialAt: 0, user: { name: '', email: '' }, brand: { name: 'NEXUS', sub: 'One platform.', accent: '#7c9cff' }, rules: defaultRules(), agents: defaultAgents(), settings: { minMargin: 20, footer: false, apiKey: '', model: 'claude-haiku-5-5', budgets: {}, tenderKw: '', rev: { price: 49, start: 20, newPm: 8, churn: 3 } }, ref: uid().toUpperCase(), demo: false };
 }
 function load() { try { const s = JSON.parse(localStorage.getItem(LS)); if (s && s.v === 1) { const b = blank(); for (const k in b.data) s.data[k] ??= b.data[k]; s.settings = Object.assign(b.settings, s.settings); if (s.rules) for (const r of b.rules) if (!s.rules.some(x => x.trigger === r.trigger)) s.rules.push(r); return Object.assign(b, s); } } catch (e) { } return blank(); }
 function save() { localStorage.setItem(LS, JSON.stringify(S)); }
-function has(ext) { return S.ext.includes(ext); }
+/* ---------- Lizenzen ---------- */
+// Rechte = gekaufte Versionen/Add-ons + einmaliger 7-Tage-Test (pro Browser, startet mit Beispieldaten oder per Knopf)
+function trialLeft() { return S.trialAt ? Math.max(0, Math.ceil((S.trialAt + TRIAL_DAYS * 864e5 - Date.now()) / 864e5)) : 0; }
+function ent() {
+  const e = { biz: false, ext: new Set(), tier: 'free' }, R = ['free', 'plus', 'business', 'complete'];
+  for (const l of S.lic || []) {
+    if (l.t) { if (l.t === 'plus' || l.t === 'complete') PRIV.forEach(x => e.ext.add(x)); if (l.t === 'business' || l.t === 'complete') { e.biz = true; BIZX.forEach(x => e.ext.add(x)); } if (R.indexOf(l.t) > R.indexOf(e.tier)) e.tier = l.t; }
+    if (l.x) e.ext.add(l.x);
+  }
+  if (e.tier === 'complete' || (e.ext.size === 14 && e.biz)) e.tier = 'complete';
+  if (trialLeft()) { e.biz = true; [...PRIV, ...BIZX].forEach(x => e.ext.add(x)); }
+  return e;
+}
+function has(ext) { return ent().ext.has(ext); }
+function biz() { return ent().biz; }
+function tierOf(v) { v = String(v || '').toLowerCase(); return /complete|komplett/.test(v) ? 'complete' : /business/.test(v) ? 'business' : /plus/.test(v) ? 'plus' : ''; }
+function addonOf(v) { v = String(v || '').toLowerCase(); const e = EXT.find(x => PRIV.includes(x.id) && v.includes(x.n.toLowerCase())); return e ? e.id : ''; }
+async function gumVerify(pid, key) {
+  const r = await fetch('https://api.gumroad.com/v2/licenses/verify', { method: 'POST', body: new URLSearchParams({ product_id: pid, license_key: key, increment_uses_count: 'false' }) });
+  return r.json();
+}
+// Ergebnis: {ok, lic} | {ok:false, why:'net'|'refund'|'unknown'|'none'}
+async function checkKey(key) {
+  let net = false;
+  for (const [p, c] of [['main', SHOP.main], ['addons', SHOP.addons]]) {
+    if (!c.id) continue;
+    let j; try { j = await gumVerify(c.id, key); } catch (e) { net = true; continue; }
+    if (!j || !j.success) continue;
+    const pu = j.purchase || {};
+    if (pu.refunded || pu.chargebacked || pu.disputed) return { ok: false, why: 'refund' };
+    const l = p === 'main' ? { t: tierOf(pu.variants) } : { x: addonOf(pu.variants) };
+    return (l.t || l.x) ? { ok: true, lic: { ...l, k: key, at: Date.now() } } : { ok: false, why: 'unknown' };
+  }
+  return { ok: false, why: net ? 'net' : 'none' };
+}
+async function addLicense(key) {
+  key = String(key || '').trim(); if (!key) return;
+  const r = await checkKey(key);
+  if (!r.ok) return toast({ net: 'Keine Verbindung zu Gumroad. Bitte später noch einmal versuchen.', refund: 'Dieser Kauf wurde erstattet, der Schlüssel ist nicht mehr gültig.', unknown: 'Schlüssel gültig, aber die Version wurde nicht erkannt. Bitte im Discord melden.', none: 'Schlüssel nicht gefunden. Bitte genau so einfügen, wie er in der Kaufbestätigung steht.' }[r.why]);
+  S.lic = (S.lic || []).filter(l => l.k !== key).concat(r.lic); save(); render();
+  toast('Lizenz freigeschaltet ✓');
+}
+// Erstattete Käufe beim Start entfernen (höchstens alle 7 Tage je Schlüssel; ohne Netz bleibt alles, wie es ist)
+async function recheckLicenses() {
+  for (const l of S.lic || []) {
+    if (Date.now() - (l.at || 0) < 7 * 864e5) continue;
+    const r = await checkKey(l.k);
+    if (r.ok) l.at = Date.now(); else if (r.why === 'refund' || r.why === 'none') S.lic = S.lic.filter(x => x !== l);
+  }
+  save();
+}
 function defaultRules() {
   return [
     { id: 'r1', trigger: 'contractDeadline', days: 30, on: true },
@@ -296,13 +346,14 @@ function editRow(mod, id, preset) {
   if (id) $('#del').onclick = () => { if (confirm('Wirklich löschen?')) { S.data[mod] = S.data[mod].filter(x => x.id !== id); save(); closeModal(); render(); } };
 }
 function modDef(mod) { return M[mod] || S.custom[mod]; }
-function lockedView(ext) { const e = EXT.find(x => x.id === ext); return `<div class="panel"><h3>🔒 ${esc(e.n)} nötig</h3><p class="muted">${esc(e.d)}</p><p>Diese Funktion kommt mit der Erweiterung aus NEXUS MARKET.</p><button class="btn primary" id="extOn" onclick="installExt('${ext}')">Kostenlos aktivieren</button> <a class="btn" href="#/market">Zum Market</a><p class="muted small" style="margin-top:10px">In der Beta sind alle Erweiterungen kostenlos, es gibt keine Zahlung und keine Anmeldung.</p></div>`; }
+function buyBtns(kind) { const main = `<a class="btn primary" id="buyMain" href="${SHOP.main.url}" target="_blank" rel="noopener">${kind === 'biz' ? 'Business kaufen (49 €)' : 'Plus kaufen (19 €)'}</a>`; return `${main} <a class="btn" href="#/id">Lizenzschlüssel eingeben</a>${S.trialAt ? '' : ' <button class="btn" id="trialOn">7 Tage kostenlos testen</button>'}`; }
+function lockedView(ext) { const e = EXT.find(x => x.id === ext), priv = PRIV.includes(ext); return `<div class="panel"><h3>🔒 ${esc(e.n)}</h3><p class="muted">${esc(e.d)}</p><p>${priv ? 'Enthalten in NEXUS Plus (19 €) und Komplett (69 €), oder einzeln für 3,99 €. Einmal zahlen, dauerhaft nutzen.' : 'Enthalten in NEXUS Business (49 €) und Komplett (69 €). Einmal zahlen, dauerhaft nutzen.'}</p>${buyBtns(priv ? 'plus' : 'biz')}${priv ? ` <a class="btn" href="${SHOP.addons.url}" target="_blank" rel="noopener">Einzeln kaufen (3,99 €)</a>` : ''}${S.trialAt && !trialLeft() ? '<p class="note" style="margin-top:10px">Dein 7-Tage-Test ist abgelaufen.</p>' : ''}<p class="muted small" style="margin-top:10px">Deine Daten bleiben gespeichert und lassen sich jederzeit unter Einstellungen als Backup exportieren.</p></div>`; }
 
 /* ---------- Ansichten ---------- */
 const V = {};
 function listView(mod) {
   const def = modDef(mod); if (def.ext && !has(def.ext)) return lockedView(def.ext);
-  if (def.area === 'BUSINESS' && !PLANS[S.plan].business) return businessGate();
+  if (def.area === 'BUSINESS' && !biz()) return businessGate();
   const q = ($('#search').value || '').toLowerCase();
   let rows = S.data[mod].filter(r => !q || JSON.stringify(r).toLowerCase().includes(q));
   if (def.sort) rows = rows.slice().sort((a, b) => String(b[def.sort] || '').localeCompare(String(a[def.sort] || '')));
@@ -371,9 +422,7 @@ function budgetPanel() {
   ${st.map(b => `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><span>${esc(b.cat)}</span><span class="small">${eur(b.spent)} / ${eur(b.budget)} ${b.over ? '<span class="pill p-red">überschritten</span>' : b.pace ? '<span class="pill p-amber">schneller als geplant</span>' : ''}</span></div><div style="background:#232835;border-radius:6px;height:8px"><div style="background:${b.over ? '#ef4444' : b.pace ? '#f59e0b' : '#10b981'};height:8px;border-radius:6px;width:${Math.min(100, b.pct)}%"></div></div></div>`).join('')}
   <div class="fgrid" style="margin-top:10px">${cats.map(c => `<label>${esc(c)} €/Monat<input type="number" data-budget="${esc(c)}" value="${esc(S.settings.budgets[c] || '')}" placeholder="kein Budget"></label>`).join('')}</div></details>`;
 }
-function businessGate() { return `<div class="panel"><h3>NEXUS BUSINESS</h3><p class="muted">Kunden, Aufträge, Angebote und Rechnungen, Schichten, Lager und Gewinnanalyse.</p><p>In der Beta kostenlos: einmal freischalten, keine Anmeldung, deine Daten bleiben in deinem Browser.</p><button class="btn primary" id="bizOn" onclick="setPlan('pro')">Business kostenlos freischalten</button> <a class="btn" href="#/id">Tarife ansehen</a></div>`; }
-window.setPlan = p => { S.plan = p; save(); render(); toast('Tarif: ' + PLANS[p].n); };
-window.installExt = id => { if (!has(id)) S.ext.push(id); save(); render(); toast('Aktiviert: ' + EXT.find(e => e.id === id).n); };
+function businessGate() { return `<div class="panel"><h3>NEXUS BUSINESS</h3><p class="muted">Kunden, Aufträge, Angebote und Rechnungen, Schichten, Lager und Gewinnanalyse.</p><p>Enthalten in NEXUS Business (49 €) und Komplett (69 €). Einmal zahlen, dauerhaft nutzen, ohne Abo und ohne Konto.</p>${buyBtns('biz')}${S.trialAt && !trialLeft() ? '<p class="note" style="margin-top:10px">Dein 7-Tage-Test ist abgelaufen.</p>' : ''}<p class="muted small" style="margin-top:10px">Deine Daten bleiben gespeichert und lassen sich jederzeit unter Einstellungen als Backup exportieren.</p></div>`; }
 window.closeModal = closeModal;
 
 V.dashboard = () => {
@@ -395,7 +444,7 @@ V.dashboard = () => {
     <div class="card"><div class="k">Offene Aufgaben</div><div class="v">${open.length}</div><div class="s">${open.filter(t => daysUntil(t.due) < 0).length} überfällig</div></div>
     <div class="card"><div class="k">Fristen ≤ 60 Tage</div><div class="v">${up.length}</div><div class="s">Verträge, Garantien, Impfungen …</div></div>
     <div class="card"><div class="k">Ausgaben ${mo}</div><div class="v">${eur(spend)}</div><div class="s">Fixkosten ${eur(fix)}/Monat</div></div>
-    ${PLANS[S.plan].business ? `<div class="card"><div class="k">Offene Rechnungen</div><div class="v">${eur(openInv.reduce((a, i) => a + invTotal(i).gross, 0))}</div><div class="s">${openInv.length} Rechnungen</div></div>
+    ${biz() ? `<div class="card"><div class="k">Offene Rechnungen</div><div class="v">${eur(openInv.reduce((a, i) => a + invTotal(i).gross, 0))}</div><div class="s">${openInv.length} Rechnungen</div></div>
     <div class="card"><div class="k">Pipeline</div><div class="v">${eur(pipe)}</div><div class="s">Angebote und laufende Aufträge</div></div>
     <div class="card"><div class="k">Lager</div><div class="v">${low}</div><div class="s">Artikel unter Meldebestand</div></div>` : ''}
   </div>
@@ -418,7 +467,7 @@ V.forecast = () => {
   <div class="panel"><h3>Kategorien: dieser Monat gegenüber Vormonat</h3>${[...new Set([...Object.keys(byCat), ...Object.keys(pCat)])].map(c => `<div style="margin:8px 0"><div class="small">${esc(c)} <span class="muted">${eur(byCat[c] || 0)} · Vormonat ${eur(pCat[c] || 0)}</span></div><div style="background:var(--accent,#7c9cff);height:8px;border-radius:4px;width:${(byCat[c] || 0) / max * 100}%"></div><div style="background:#3a4256;height:4px;border-radius:4px;margin-top:2px;width:${(pCat[c] || 0) / max * 100}%"></div></div>`).join('') || '<p class="muted">Noch keine Ausgaben in diesem oder dem letzten Monat.</p>'}</div>`;
 };
 V.invoices = () => {
-  if (!PLANS[S.plan].business) return businessGate();
+  if (!biz()) return businessGate();
   return `<div class="toolbar"><button class="btn primary" data-newinv="Angebot">+ Angebot</button><button class="btn primary" data-newinv="Rechnung">+ Rechnung</button></div>
   <div class="panel" style="padding:0;overflow:auto"><table><thead><tr><th>Nr.</th><th>Typ</th><th>Kunde</th><th>Datum</th><th>Brutto</th><th>Marge</th><th>Status</th><th></th></tr></thead><tbody>
   ${S.data.invoices.slice().reverse().map(i => { const t = invTotal(i); const m = t.net ? (t.net - t.cost) / t.net * 100 : 0; const over = i.type === 'Rechnung' && i.status === 'offen' && daysUntil(i.due) < 0; return `<tr><td>${esc(i.no)}${num(i.repeat) ? ' <span class="pill p-green" title="Wiederkehrende Rechnung">↻</span>' : ''}</td><td>${i.type}</td><td>${esc(i.customer)}</td><td>${fmtD(i.date)}</td><td>${eur(t.gross)}</td><td><span class="pill ${m < S.settings.minMargin ? 'p-red' : 'p-green'}">${m.toFixed(0)} %</span></td><td><span class="pill ${i.status === 'bezahlt' || i.status === 'angenommen' ? 'p-green' : over ? 'p-red' : 'p-amber'}">${over ? 'überfällig' : esc(i.status)}</span></td><td style="white-space:nowrap"><button class="btn sm" data-inv="${i.id}">Öffnen</button> <button class="btn sm" data-dup="${i.id}" title="Kopie mit neuer Nummer und heutigem Datum">Duplizieren</button>${over ? ` <a class="btn sm" href="${esc(dunMail(i))}" data-dun="${i.id}">Zahlungserinnerung</a>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="8" class="muted">Noch keine Angebote oder Rechnungen.</td></tr>'}</tbody></table></div>`;
@@ -479,7 +528,7 @@ function invEditor(id, type) {
 }
 function installPrompt(ext) { modal(lockedView(ext) + '<button class="btn" onclick="closeModal()">Schließen</button>'); }
 V.shifts = () => {
-  if (!PLANS[S.plan].business) return businessGate(); if (!has('scheduler')) return lockedView('scheduler');
+  if (!biz()) return businessGate(); if (!has('scheduler')) return lockedView('scheduler');
   const wk = V.shifts.week || mondayOf(today()); V.shifts.week = wk; const days = [...Array(7)].map((_, n) => addDays(wk, n));
   const SH = { '': ['–', 0], F: ['Früh 6–14', 8], S: ['Spät 14–22', 8], N: ['Nacht 22–6', 8], T: ['Tag 9–17', 8], H: ['Halb 4 h', 4], U: ['Urlaub', 0], K: ['Krank', 0] };
   const plan = S.data.shifts[wk] ||= {};
@@ -491,7 +540,7 @@ V.shifts = () => {
 };
 function mondayOf(s) { const d = parseD(s); const w = (d.getDay() + 6) % 7; d.setDate(d.getDate() - w); return iso(d); }
 V.reorder = () => {
-  if (!PLANS[S.plan].business) return businessGate(); if (!has('inv_intel')) return lockedView('inv_intel');
+  if (!biz()) return businessGate(); if (!has('inv_intel')) return lockedView('inv_intel');
   const low = S.data.stock.filter(r => num(r.qty) <= num(r.reorder)).map(r => { const q = Math.max(0, (num(r.target) || num(r.reorder) * 2) - num(r.qty)); return { ...r, q, val: q * num(r.unitCost) }; });
   const bySup = {}; low.forEach(r => (bySup[r.supplier || 'ohne Lieferant'] ||= []).push(r));
   return `<div class="cards"><div class="card"><div class="k">Artikel nachbestellen</div><div class="v">${low.length}</div></div><div class="card"><div class="k">Bestellwert</div><div class="v">${eur(low.reduce((a, r) => a + r.val, 0))}</div></div></div>
@@ -547,18 +596,18 @@ async function portfolioSync(quiet) {
   catch (e) { if (!quiet) toast('Portfolio nicht geladen'); return false; }
 }
 V.board = () => {
-  if (!PLANS[S.plan].business) return businessGate();
+  if (!biz()) return businessGate();
   return `<p class="muted small">Karten zwischen den Spalten ziehen oder mit ← → verschieben. Summe je Spalte = Auftragswert.</p><div class="board" style="display:grid;grid-template-columns:repeat(${STAGES.length},minmax(180px,1fr));gap:10px;overflow:auto">${STAGES.map(st => { const os = S.data.orders.filter(o => (o.status || 'Anfrage') === st); return `<div class="panel col" data-col="${st}" style="padding:10px;min-height:200px"><div style="display:flex;justify-content:space-between"><b>${esc(st)}</b><span class="muted small">${os.length}</span></div><div class="muted small" style="margin-bottom:8px">${eur(os.reduce((a, o) => a + num(o.value), 0))}</div>${os.map(o => { const m = margin(o), i = STAGES.indexOf(st); return `<div class="card" draggable="true" data-card="${o.id}" style="margin-bottom:8px;cursor:grab;display:flex;flex-direction:column;gap:4px"><b class="small">${esc(o.title)}</b><span class="muted small">${esc(o.customer)}</span><span class="small">${eur(o.value)} · <span class="pill ${m.pct < S.settings.minMargin ? 'p-red' : 'p-green'}">${m.pct.toFixed(0)} %</span></span><span>${i > 0 ? `<button class="btn sm" data-mv="${o.id}|${STAGES[i - 1]}" aria-label="zurück">←</button>` : ''} ${i < STAGES.length - 1 ? `<button class="btn sm" data-mv="${o.id}|${STAGES[i + 1]}" aria-label="weiter">→</button>` : ''}</span></div>`; }).join('')}</div>`; }).join('')}</div>`;
 };
 V.supply = () => {
-  if (!PLANS[S.plan].business) return businessGate(); if (!has('supply')) return lockedView('supply');
+  if (!biz()) return businessGate(); if (!has('supply')) return lockedView('supply');
   const plan = supplyPlan(), total = plan.reduce((a, x) => a + Math.max(0, x.save), 0);
   return `<div class="cards"><div class="card"><div class="k">Mögliche Ersparnis nächste Bestellung</div><div class="v">${eur(total)}</div><div class="s">${plan.filter(x => x.save > 0).length} Artikel günstiger zu haben</div></div></div>
   <p class="muted small">Vergleicht deinen aktuellen Einkaufspreis im Lager mit den Preisen unter „Lieferantenpreise“. Menge = Zielbestand minus Bestand; Angebote mit höherer Mindestmenge zählen nicht.</p>
   <div class="panel" style="padding:0;overflow:auto"><table><thead><tr><th>Artikel</th><th>Menge</th><th>Jetzt</th><th>Günstigster</th><th>Ersparnis</th><th>Alle Angebote</th></tr></thead><tbody>${plan.map(x => `<tr><td data-l="Artikel">${esc(x.r.name)}</td><td data-l="Menge">${x.qty}</td><td data-l="Jetzt">${eur(x.r.unitCost)} · ${esc(x.r.supplier)}</td><td data-l="Günstigster">${eur(x.best.price)} · ${esc(x.best.supplier)}${x.best.days ? ` <span class="muted small">${esc(x.best.days)} T</span>` : ''}</td><td data-l="Ersparnis"><span class="pill ${x.save > 0 ? 'p-green' : 'p-gray'}">${eur(x.save)}</span></td><td data-l="Alle" class="small">${x.offers.map(o => esc(o.supplier) + ' ' + eur(o.price)).join(' · ')}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Noch keine Lieferantenpreise zu Lagerartikeln. Unter „Lieferantenpreise“ eintragen (Artikelname wie im Lager).</td></tr>'}</tbody></table></div>`;
 };
 V.revenue = () => {
-  if (!PLANS[S.plan].business) return businessGate(); if (!has('revpilot')) return lockedView('revpilot');
+  if (!biz()) return businessGate(); if (!has('revpilot')) return lockedView('revpilot');
   const p = S.settings.rev, sc = [['Vorsichtig', { ...p, newPm: num(p.newPm) * .5, churn: num(p.churn) * 1.5 }], ['Basis', p], ['Optimistisch', { ...p, newPm: num(p.newPm) * 1.5, churn: num(p.churn) * .7 }]].map(([n, q]) => [n, revenuePlan(q)]);
   const base = sc[1][1];
   return `<div class="panel"><h3>Annahmen</h3><div class="fgrid"><label>Preis pro Kunde und Monat €<input data-rev="price" type="number" value="${esc(p.price)}"></label><label>Kunden heute<input data-rev="start" type="number" value="${esc(p.start)}"></label><label>Neukunden pro Monat<input data-rev="newPm" type="number" value="${esc(p.newPm)}"></label><label>Kündigungsquote % pro Monat<input data-rev="churn" type="number" value="${esc(p.churn)}"></label></div></div>
@@ -567,7 +616,7 @@ V.revenue = () => {
   <div class="panel" style="padding:0;overflow:auto"><table><thead><tr><th>Monat</th><th>Kunden</th><th>Monatsumsatz</th><th>Kumuliert</th></tr></thead><tbody>${base.map(r => `<tr><td data-l="Monat">${r.m}</td><td data-l="Kunden">${f1(r.c)}</td><td data-l="Monatsumsatz">${eur(r.mrr)}</td><td data-l="Kumuliert">${eur(r.cum)}</td></tr>`).join('')}</tbody></table></div>`;
 };
 V.profit = () => {
-  if (!PLANS[S.plan].business) return businessGate();
+  if (!biz()) return businessGate();
   const done = S.data.orders.filter(o => o.status !== 'Verloren' && o.status !== 'Anfrage');
   const bySvc = {}; done.forEach(o => { const k = o.service || 'ohne Leistung'; (bySvc[k] ||= { v: 0, c: 0, n: 0 }); bySvc[k].v += num(o.value); bySvc[k].c += num(o.cost); bySvc[k].n++; });
   const tv = done.reduce((a, o) => a + num(o.value), 0), tc = done.reduce((a, o) => a + num(o.cost), 0);
@@ -580,7 +629,7 @@ V.profit = () => {
   <div class="panel"><h3>Nach Leistung</h3><table><thead><tr><th>Leistung</th><th>Aufträge</th><th>Umsatz</th><th>Rohertrag</th><th>Marge</th></tr></thead><tbody>${Object.entries(bySvc).sort((a, b) => b[1].v - a[1].v).map(([k, x]) => `<tr><td>${esc(k)}</td><td>${x.n}</td><td>${eur(x.v)}</td><td>${eur(x.v - x.c)}</td><td><span class="pill ${x.v && (x.v - x.c) / x.v * 100 < S.settings.minMargin ? 'p-red' : 'p-green'}">${x.v ? ((x.v - x.c) / x.v * 100).toFixed(0) : 0} %</span></td></tr>`).join('')}</tbody></table></div>`;
 };
 V.industry = () => {
-  if (!PLANS[S.plan].business) return businessGate();
+  if (!biz()) return businessGate();
   return `<p class="muted">Eine Branchenvorlage legt passende Leistungen mit Preisen und Kosten an. Die Werte sind Startwerte und sollten an den eigenen Betrieb angepasst werden.</p><div class="mkt">${Object.entries(INDUSTRY).map(([k, b]) => `<div class="card"><b>${esc(b.n)}</b><div class="muted small">${b.services.map(s => esc(s[0])).join(' · ')}</div><button class="btn sm" data-ind="${k}">Vorlage übernehmen</button></div>`).join('')}</div>`;
 };
 V.inbox = () => `<div class="panel"><h3>Posteingang</h3><p class="muted small">E-Mail, Anfrage oder Rechnung als Text einfügen. Der Backoffice-Agent erkennt die Art, Beträge, Daten und den Absender und legt den passenden Vorgang an. Ohne API-Schlüssel arbeitet er mit festen Regeln, mit Schlüssel zusätzlich mit KI.</p>
@@ -603,10 +652,10 @@ function processInbox(text) {
   } else { S.data.tasks.push({ id: uid(), title: 'Prüfen: ' + text.slice(0, 70), due: today(), done: false, source: 'Backoffice-Agent' }); result = 'Als Aufgabe abgelegt'; }
   S.data.inbox.push({ id: uid(), date: today(), text, type: c.type, result }); save(); return { c, result };
 }
-V.market = () => `<p class="muted">Erweiterungen fügen Module und Automationen hinzu. Eigene Erweiterungen können Entwickler unter „Für Entwickler“ anlegen.</p>
-  <div class="mkt">${EXT.map(e => `<div class="card"><b>${esc(e.n)}</b><span class="muted small">Für: ${esc(e.buyer)}</span><span class="small">${esc(e.d)}</span><span class="pill p-gray" style="width:fit-content">${esc(e.price)}</span>${has(e.id) ? `<span class="pill p-green" style="width:fit-content">aktiv</span><button class="btn sm" data-unext="${e.id}">Deaktivieren</button>` : `<button class="btn sm primary" data-ext="${e.id}">Kostenlos aktivieren</button>`}</div>`).join('')}
+V.market = () => `<p class="muted">Erweiterungen fügen Module und Automationen hinzu. Eigene Erweiterungen können Entwickler unter „Für Entwickler“ kostenlos anlegen.</p>
+  <div class="mkt">${EXT.map(e => { const priv = PRIV.includes(e.id); return `<div class="card"><b>${esc(e.n)}</b><span class="muted small">Für: ${esc(e.buyer)}</span><span class="small">${esc(e.d)}</span><span class="pill p-gray" style="width:fit-content">${priv ? 'In Plus und Komplett · einzeln 3,99 €' : 'In Business und Komplett'}</span>${has(e.id) ? '<span class="pill p-green" style="width:fit-content">aktiv</span>' : `<a class="btn sm primary" href="${priv ? SHOP.addons.url : SHOP.main.url}" target="_blank" rel="noopener" data-buy="${e.id}">${priv ? 'Kaufen (3,99 €)' : 'Mit Business (49 €)'}</a>`}</div>`; }).join('')}
   ${Object.entries(S.custom).map(([k, c]) => `<div class="card"><b>${esc(c.t)}</b><span class="muted small">Eigene Erweiterung von ${esc(c.dev || 'dir')}</span><span class="small">${Object.values(c.f).map(f => esc(f[0])).join(', ')}</span><a class="btn sm" href="#/${k}">Öffnen</a></div>`).join('')}</div>
-  <p class="muted small" style="margin-top:14px">Die Preise sind geplant. In der Beta sind alle Erweiterungen kostenlos, es gibt keine Zahlung und keine Anmeldung.</p>`;
+  <p class="muted small" style="margin-top:14px">Alle Preise einmalig, kein Abo. Nach dem Kauf bekommst du einen Lizenzschlüssel per E-Mail und gibst ihn unter <a href="#/id">Lizenzen</a> ein.</p>`;
 V.develop = () => `<div class="panel"><h3>Eigene Erweiterung bauen</h3><p class="muted small">Eine Erweiterung ist eine Beschreibung im JSON-Format: Name, Bereich und Felder. NEXUS baut daraus ein vollständiges Modul mit Liste, Formular, Suche und Export. Feldtypen: text, number, date, textarea, checkbox oder eine Auswahlliste <code>{"options":[…]}</code>.</p>
   <textarea id="manifest" rows="12">${esc(JSON.stringify({ name: 'Fahrtenbuch', area: 'BUSINESS', developer: 'Dein Name', fields: { date: ['Datum', 'date'], from: ['Start'], to: ['Ziel'], km: ['Kilometer', 'number'], purpose: ['Zweck', { options: ['Kundentermin', 'Material', 'Privat'] }] } }, null, 2))}</textarea>
   <div class="toolbar" style="margin-top:10px"><button class="btn primary" id="mkExt">Erweiterung installieren</button></div></div>
@@ -623,9 +672,11 @@ V.automation = () => `<p class="muted">Jede Regel prüft beim Öffnen der App un
 V.agents = () => `<p class="muted">Agenten bündeln Regeln und Aufgaben. Ohne API-Schlüssel arbeiten sie mit festen Regeln. Mit einem eigenen Anthropic-API-Schlüssel (Einstellungen) kann jeder Agent zusätzlich eine KI-Einschätzung zu deinen Daten schreiben.</p>
   <div class="mkt">${S.agents.map(a => `<div class="card"><b>🤖 ${esc(a.name)}</b><span class="small">${esc(a.goal)}</span><span class="muted small">Regeln: ${a.rules.map(id => TRIG[S.rules.find(r => r.id === id)?.trigger]?.n).filter(Boolean).join(', ') || '–'}${a.inbox ? ' · Posteingang' : ''}${a.packing ? ' · Packlisten' : ''}</span><button class="btn sm primary" data-agent="${a.id}">Ausführen</button>${S.settings.apiKey ? `<button class="btn sm" data-agentai="${a.id}">KI-Einschätzung</button>` : ''}</div>`).join('')}</div>
   <div class="panel" style="margin-top:16px"><h3>Neuer Agent</h3><div class="fgrid"><label>Name<input id="agn" placeholder="z. B. Monatsabschluss-Agent"></label><label>Ziel<input id="agg" placeholder="Was soll er erledigen?"></label><label class="full">Regeln<select id="agr" multiple size="5">${S.rules.map(r => `<option value="${r.id}">${esc(TRIG[r.trigger].n)} (${r.days} T)</option>`).join('')}</select></label></div><button class="btn" id="agadd" style="margin-top:10px">Agent anlegen</button></div><div id="agOut"></div>`;
-V.id = () => `<div class="panel"><h3>NEXUS ID</h3><p class="muted small">Ein Konto für alle Module, Käufe, Abos, Lizenzen und Erweiterungen. Alles wird nur lokal in diesem Browser gespeichert.</p><div class="fgrid"><label>Name<input id="un" value="${esc(S.user.name)}"></label><label>E-Mail<input id="ue" value="${esc(S.user.email)}"></label></div><button class="btn primary" id="usave" style="margin-top:10px">Speichern</button></div>
-  <div class="panel"><h3>Tarif</h3><div class="mkt">${Object.entries(PLANS).map(([k, p]) => `<div class="card"><b>${p.n}</b><span class="v" style="font-size:1.1rem">${p.p}</span><span class="muted small">${p.business ? 'LIFE + BUSINESS' : k === 'free' ? 'LIFE-Grundfunktionen' : 'LIFE komplett'}</span>${S.plan === k ? '<span class="pill p-green" style="width:fit-content">aktuell</span>' : `<button class="btn sm" onclick="setPlan('${k}')">Wählen</button>`}</div>`).join('')}</div><p class="muted small" style="margin-top:10px">Die Preise sind geplant. In der Beta ist jeder Tarif kostenlos, es gibt keine Zahlung.</p></div>
-  <div class="panel"><h3>Lizenzen & Erweiterungen</h3>${S.ext.map(id => `<div>✓ ${esc(EXT.find(e => e.id === id)?.n)}</div>`).join('') || '<p class="muted">Keine.</p>'}<p class="muted small">Weitere Einnahmequellen sind geplant: Team- und Firmenlizenzen, White-Label-Lizenzen sowie Einrichtung und Datenübernahme. Siehe docs/LIZENZEN.md.</p></div>`;
+V.id = () => { const e = ent(); return `<div class="panel"><h3>Lizenzschlüssel eingeben</h3><p class="muted small">Den Schlüssel findest du in der Kaufbestätigung von Gumroad. Zur Prüfung wird nur der Schlüssel an Gumroad (api.gumroad.com) gesendet, sonst nichts.</p><div class="toolbar" style="margin:0"><input id="licKey" placeholder="XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX" autocomplete="off" style="flex:1;min-width:220px"><button class="btn primary" id="licAdd">Freischalten</button></div>
+  ${(S.lic || []).length ? `<table style="margin-top:12px"><tbody>${S.lic.map((l, i) => `<tr><td>✓ ${l.t ? 'NEXUS ' + esc(TIERS[l.t].n) : esc(EXT.find(x => x.id === l.x)?.n || l.x)}</td><td class="muted small">…${esc(String(l.k).slice(-8))}</td><td><button class="btn sm danger" data-licdel="${i}">Entfernen</button></td></tr>`).join('')}</tbody></table>` : ''}
+  ${trialLeft() ? `<p class="note" style="margin-top:12px"><span>7-Tage-Test aktiv, verbleibende Tage:</span> <b>${trialLeft()}</b></p>` : ''}</div>
+  <div class="panel"><h3>Versionen</h3><div class="mkt">${Object.entries(TIERS).map(([k, t]) => `<div class="card"><b>${t.n}</b><span class="v" style="font-size:1.1rem">${t.p}</span><span class="muted small">${t.d}</span>${e.tier === k ? '<span class="pill p-green" style="width:fit-content">deine Version</span>' : k === 'free' ? '' : `<a class="btn sm primary" href="${SHOP.main.url}" target="_blank" rel="noopener" data-buytier="${k}">Kaufen</a>`}</div>`).join('')}</div><p class="muted small" style="margin-top:10px">Einmal zahlen, dauerhaft nutzen. Kein Abo, kein Konto. Private Add-ons gibt es auch einzeln für 3,99 € im <a href="#/market">Market</a>. Bezahlt wird über Gumroad; dort gelten auch Widerrufsrecht und Rechnung.</p></div>
+  <div class="panel"><h3>Profil</h3><p class="muted small">Name und E-Mail erscheinen nur auf deinen eigenen Belegen. Alles wird nur lokal in diesem Browser gespeichert.</p><div class="fgrid"><label>Name<input id="un" value="${esc(S.user.name)}"></label><label>E-Mail<input id="ue" value="${esc(S.user.email)}"></label></div><button class="btn primary" id="usave" style="margin-top:10px">Speichern</button></div>`; };
 V.settings = () => `<div class="panel"><h3>Allgemein</h3><div class="fgrid"><label>Sprache / Language<select id="slang"><option value="de" ${NX_LANG === 'de' ? 'selected' : ''}>Deutsch</option><option value="en" ${NX_LANG === 'en' ? 'selected' : ''}>English</option></select></label><label>Mindestmarge für Warnungen (%)<input id="smm" type="number" value="${S.settings.minMargin}"></label><label>TenderRadar-Stichwörter (Komma)<input id="stkw" value="${esc(S.settings.tenderKw)}" placeholder="z. B. Heizung, Sanitär, Wartung"></label><label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="sfoot" style="width:auto" ${S.settings.footer ? 'checked' : ''}> Belege mit dezentem Hinweis „Erstellt mit ${esc(S.brand.name)}“ (standardmäßig aus)</label></div></div>
   <div class="panel"><h3>KI (optional)</h3><p class="muted small">Eigener Anthropic-API-Schlüssel. Er bleibt nur in diesem Browser und geht direkt an api.anthropic.com. Kosten entstehen auf deinem eigenen API-Konto.</p><div class="fgrid"><label>API-Schlüssel<input id="skey" type="password" value="${esc(S.settings.apiKey)}" autocomplete="off"></label><label>Modell<input id="smod" value="${esc(S.settings.model)}"></label></div></div>
   <div class="panel"><h3>Erinnerungen</h3><p class="muted small">Beim Öffnen der App einmal am Tag eine Browser-Benachrichtigung zu fälligen Aufgaben. Für Erinnerungen ohne geöffnete App: alle Fristen als Kalenderdatei (.ics) in Google-, Apple- oder Outlook-Kalender importieren, mit Hinweis einen Tag vorher.</p><div class="toolbar"><button class="btn" id="notifyOn">Browser-Erinnerungen aktivieren</button><button class="btn" id="icsAll">Fristen in Kalender (.ics)</button></div></div>
@@ -635,7 +686,7 @@ V.settings = () => `<div class="panel"><h3>Allgemein</h3><div class="fgrid"><lab
 /* ---------- Beispieldaten ---------- */
 function loadDemo() {
   const t = today(), D = n => addDays(t, n), Mo = n => addMonths(t, n);
-  const d = S.data; S.demo = true; S.plan = 'pro'; S.ext = ['finance_ai', 'realestate', 'petpro', 'scheduler', 'invoice_auto', 'travel', 'inv_intel', 'supply', 'opps', 'tenders', 'claims', 'skills', 'estate', 'revpilot']; S.settings.tenderKw = S.settings.tenderKw || 'Heizung, Sanitär, Wartung, Bad'; S.settings.budgets = { Lebensmittel: 400, Mobilität: 40, Wohnen: 900 }; S.user = { name: S.user.name || 'Alex Muster', email: S.user.email || 'alex@example.com' };
+  const d = S.data; S.demo = true; S.trialAt = S.trialAt || Date.now(); S.settings.tenderKw = S.settings.tenderKw || 'Heizung, Sanitär, Wartung, Bad'; S.settings.budgets = { Lebensmittel: 400, Mobilität: 40, Wohnen: 900 }; S.user = { name: S.user.name || 'Alex Muster', email: S.user.email || 'alex@example.com' };
   const P = (mod, arr) => arr.forEach(o => d[mod].push({ id: uid(), ...o }));
   P('tx', [{ date: D(-2), desc: 'Supermarkt', amount: 64.3, kind: 'Ausgabe', cat: 'Lebensmittel' }, { date: D(-5), desc: 'Miete', amount: 890, kind: 'Ausgabe', cat: 'Wohnen' }, { date: D(-6), desc: 'Gehalt', amount: 2850, kind: 'Einnahme', cat: 'Gehalt' }, { date: D(-1), desc: 'Tanken', amount: 58, kind: 'Ausgabe', cat: 'Mobilität' }, { date: D(-33), desc: 'Supermarkt', amount: 71.5, kind: 'Ausgabe', cat: 'Lebensmittel' }, { date: D(-36), desc: 'Miete', amount: 890, kind: 'Ausgabe', cat: 'Wohnen' }]);
   P('contracts', [{ name: 'Fitnessstudio', provider: 'FitClub', cost: 29.9, interval: 'monatlich', start: addMonths(D(20), -12), term: 12, renew: 1, notice: 28 }, { name: 'Handyvertrag', provider: 'Mobilfunk', cost: 24.99, interval: 'monatlich', start: addMonths(D(45), -24), term: 24, renew: 1, notice: 30 }, { name: 'Hausrat', provider: 'Versicherer', cost: 96, interval: 'jährlich', start: addMonths(D(70), -12), term: 12, renew: 12, notice: 90 }]);
@@ -661,7 +712,7 @@ function loadDemo() {
   d.invoices.push({ id: uid(), type: 'Rechnung', no: nextNo('Rechnung'), customer: 'Jana Berger', date: D(-20), due: D(-6), vat: 19, items: [{ desc: 'Heizungspumpe tauschen', qty: 1, price: 640, cost: 410 }], status: 'offen' });
   save(); runRules(); render(); toast('Beispieldaten geladen');
 }
-function clearDemo() { const keep = { user: S.user, brand: S.brand, settings: S.settings, ref: S.ref }; S = Object.assign(blank(), keep); save(); render(); toast('Beispieldaten gelöscht'); }
+function clearDemo() { const keep = { user: S.user, brand: S.brand, settings: S.settings, ref: S.ref, lic: S.lic, trialAt: S.trialAt }; S = Object.assign(blank(), keep); save(); render(); toast('Beispieldaten gelöscht'); }
 
 /* ---------- Packliste ---------- */
 /* ---------- Kalender-Export (.ics) ---------- */
@@ -732,7 +783,7 @@ function mergeBackup(b) {
   let n = 0;
   for (const [k, rows] of Object.entries(b.data || {})) { if (!Array.isArray(rows)) continue; const cur = S.data[k] = S.data[k] || []; const ids = new Set(cur.map(r => r.id)); rows.forEach(r => { if (r && r.id && !ids.has(r.id)) { cur.push(r); ids.add(r.id); n++; } }); }
   for (const [k, def] of Object.entries(b.custom || {})) if (!S.custom[k]) S.custom[k] = def;
-  (b.ext || []).forEach(x => S.ext.includes(x) || S.ext.push(x));
+  (b.lic || []).forEach(l => l && l.k && !S.lic.some(x => x.k === l.k) && S.lic.push(l));
   S.demo = false; save(); return n;
 }
 function notifyDue() {
@@ -754,7 +805,7 @@ function menu() {
   $('#menu').innerHTML = AREAS.map(([g, c, items]) => `<div class="grp">${g}</div>` + items.map(([k, label]) => { const lk = LOCK[k] && !has(LOCK[k]) || (M[k]?.ext && !has(M[k].ext)); return `<a href="#/${k}" class="${r === k ? 'on' : ''}"><span class="dot" style="background:${{ blue: '#3b82f6', green: '#10b981', purple: '#a855f7', yellow: '#eab308', gray: '#6b7280' }[c]}"></span>${esc(label || M[k].t)}${lk ? ' 🔒' : ''}</a>`; }).join('')).join('')
     + (Object.keys(S.custom).length ? `<div class="grp">EIGENE ERWEITERUNGEN</div>` + Object.entries(S.custom).map(([k, c]) => `<a href="#/${k}" class="${r === k ? 'on' : ''}"><span class="dot" style="background:#a855f7"></span>${esc(c.t)}</a>`).join('') : '');
   $('#brandName').textContent = S.brand.name; $('#brandSub').textContent = S.brand.sub; document.documentElement.style.setProperty('--accent', S.brand.accent);
-  $('#who').textContent = (S.user.name || 'Gast') + ' · ' + PLANS[S.plan].n; document.title = S.brand.name + ' – App';
+  $('#who').textContent = (S.user.name || 'Gast') + ' · ' + TIERS[ent().tier].n + (trialLeft() && ent().tier !== 'complete' ? ' · ⏳ ' + trialLeft() : ''); document.title = S.brand.name + ' – App';
 }
 function route() { return (location.hash.replace(/^#\/?/, '') || 'dashboard').split('/')[0]; }
 function render() {
@@ -802,10 +853,10 @@ function bind() {
   on('#wprev', () => { V.shifts.week = addDays(V.shifts.week, -7); render(); }); on('#wnext', () => { V.shifts.week = addDays(V.shifts.week, 7); render(); });
   on('#wcopy', () => { const prev = S.data.shifts[addDays(V.shifts.week, -7)] || {}; const cur = S.data.shifts[V.shifts.week] = {}; for (const k in prev) { const id = k.slice(0, -10), d = k.slice(-10); cur[id + addDays(d, 7)] = prev[k]; } save(); render(); });
   on('[data-copyorder]', e => { const s = e.currentTarget.dataset.copyorder; const rs = S.data.stock.filter(r => (r.supplier || 'ohne Lieferant') === s && num(r.qty) <= num(r.reorder)); const txt = `Guten Tag,\n\nwir bestellen:\n${rs.map(r => `- ${Math.max(0, (num(r.target) || num(r.reorder) * 2) - num(r.qty))} × ${r.name} (${r.sku})`).join('\n')}\n\nVielen Dank\n${S.user.name}`; navigator.clipboard?.writeText(txt); modal(`<h3>Bestelltext</h3><textarea rows="10">${esc(txt)}</textarea><button class="btn" onclick="closeModal()">Schließen</button>`); });
-  on('[data-ind]', e => { const b = INDUSTRY[e.currentTarget.dataset.ind]; if (!PLANS[S.plan].business) return; b.services.forEach(s => { if (!S.data.services.some(x => x.name === s[0])) S.data.services.push({ id: uid(), name: s[0], price: s[1], cost: s[2], unit: s[3] }); }); save(); toast('Leistungen übernommen'); location.hash = '#/services'; });
+  on('[data-ind]', e => { const b = INDUSTRY[e.currentTarget.dataset.ind]; if (!biz()) return; b.services.forEach(s => { if (!S.data.services.some(x => x.name === s[0])) S.data.services.push({ id: uid(), name: s[0], price: s[1], cost: s[2], unit: s[3] }); }); save(); toast('Leistungen übernommen'); location.hash = '#/services'; });
   on('#inGo', () => { const t = $('#inText').value.trim(); if (!t) return; const { c, result } = processInbox(t); $('#inOut').innerHTML = `<div class="note" style="margin-top:10px">Erkannt: <b>${esc(c.type)}</b>${c.amount ? ' · Betrag ' + eur(c.amount) : ''}${c.dates.length ? ' · Daten ' + c.dates.map(fmtD).join(', ') : ''}${c.email ? ' · ' + esc(c.email) : ''}${c.name ? ' · ' + esc(c.name) : ''}<br>→ ${esc(result)}</div>`; $('#inText').value = ''; });
   on('#inAI', async () => { const t = $('#inText').value.trim(); if (!t) return; $('#inOut').innerHTML = '<p class="muted">KI arbeitet …</p>'; try { const a = await askLLM('Fasse diese geschäftliche Nachricht auf Deutsch in 3 Stichpunkten zusammen und schlage eine kurze, höfliche Antwort vor:\n\n' + t); $('#inOut').innerHTML = `<div class="note" style="margin-top:10px;white-space:pre-wrap">${esc(a)}</div>`; } catch (err) { $('#inOut').innerHTML = `<div class="note">Fehler: ${esc(err.message)}</div>`; } });
-  on('[data-ext]', e => installExt(e.currentTarget.dataset.ext)); on('[data-unext]', e => { S.ext = S.ext.filter(x => x !== e.currentTarget.dataset.unext); save(); render(); });
+  on('#licAdd', () => addLicense($('#licKey').value)); on('[data-licdel]', e => { if (confirm('Lizenz aus diesem Browser entfernen?')) { S.lic.splice(+e.currentTarget.dataset.licdel, 1); save(); render(); } }); on('#trialOn', () => { S.trialAt = S.trialAt || Date.now(); save(); render(); toast('7-Tage-Test gestartet'); });
   on('#mkExt', () => { try { const m = JSON.parse($('#manifest').value); if (!m.name || !m.fields || typeof m.fields !== 'object') throw new Error('name und fields sind Pflicht'); const f = {}; for (const [k, v] of Object.entries(m.fields)) { if (!/^[a-z][a-z0-9_]{0,30}$/i.test(k)) throw new Error('Ungültiger Feldname: ' + k); const [lab, ty = 'text'] = Array.isArray(v) ? v : [String(v)]; f[k] = [String(lab), typeof ty === 'object' ? sel(...(ty.options || []).map(String)) : ['text', 'number', 'date', 'textarea', 'checkbox'].includes(ty) ? ty : 'text']; } const key = 'x_' + m.name.toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 30); S.custom[key] = { area: m.area === 'BUSINESS' ? 'CUSTOM' : 'CUSTOM', t: String(m.name), f, dev: m.developer || '' }; S.data[key] ||= []; save(); toast('Installiert: ' + m.name); location.hash = '#/' + key; } catch (err) { toast('Fehler: ' + err.message); } });
   const lupd = () => { if (!$('#lout')) return; const base = location.href.replace(/app\/.*$/, 'index.html'); $('#lout').value = `${base}?ref=${encodeURIComponent($('#lp').value || '')}&utm_source=partner&utm_campaign=${encodeURIComponent($('#lc').value)}`; };
   if ($('#lp')) { lupd(); $('#lp').onchange = lupd; $('#lc').oninput = lupd; }
@@ -824,7 +875,7 @@ function bind() {
   on('#exp', () => { S.lastBackup = today(); save(); const s = JSON.parse(JSON.stringify(S)); s.settings.apiKey = ''; download('nexus-backup-' + today() + '.json', JSON.stringify(s, null, 1), 'application/json'); });
   on('#merge', e => { const f = e.currentTarget.files[0]; if (!f) return; f.text().then(t => { let s; try { s = JSON.parse(t); } catch (_) { } if (!s || s.v !== 1 || !s.data) return toast('Keine NEXUS-Sicherung'); toast(mergeBackup(s) + ' Einträge hinzugefügt'); render(); }); });
   on('#imp', e => { const f = e.currentTarget.files[0]; if (!f) return; f.text().then(t => { const s = JSON.parse(t); if (s.v !== 1 || !s.data) return toast('Keine NEXUS-Sicherung'); S = Object.assign(blank(), s); save(); render(); toast('Importiert'); }); });
-  on('#wipe', () => { if (confirm('Wirklich ALLE Daten in diesem Browser löschen?')) { localStorage.removeItem(LS); S = blank(); render(); } });
+  on('#wipe', () => { if (confirm('Wirklich ALLE Daten in diesem Browser löschen?')) { localStorage.removeItem(LS); const t = S.trialAt; S = blank(); S.trialAt = t; render(); } });
   on('#share', () => { const open = S.data.tasks.filter(t => !t.done); const html = `<!DOCTYPE html><meta charset="utf-8"><title>${esc(S.brand.name)} Bericht</title><body style="font-family:system-ui;max-width:700px;margin:40px auto"><h1>Übersicht ${fmtD(today())}</h1><h2>Offene Aufgaben (${open.length})</h2><ul>${open.map(t => `<li>${esc(t.title)} ${t.due ? '– ' + fmtD(t.due) : ''}</li>`).join('')}</ul><h2>Fixkosten</h2><p>${eur(S.data.contracts.reduce((a, r) => a + yearCost(r), 0))} pro Jahr</p>${S.settings.footer ? `<p style="color:#888;font-size:12px">Erstellt mit ${esc(S.brand.name)}</p>` : ''}</body>`; download('bericht-' + today() + '.html', html, 'text/html'); });
 }
 function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
@@ -841,6 +892,6 @@ function fixEnValues() {
   S.data.invoices.forEach(i => fix(i, 'status', ['offen', 'angenommen', 'abgelehnt', 'bezahlt', 'storniert']));
   if (n) save(); return n;
 }
-fixEnValues(); portfolioSync(true); const recMade = runRecurring(); runRules(); render(); notifyDue(); if (recMade) toast(recMade + ' wiederkehrende Rechnungen erstellt');
+fixEnValues(); portfolioSync(true); const recMade = runRecurring(); runRules(); render(); notifyDue(); if ((S.lic || []).length) recheckLicenses().then(render).catch(() => { }); if (recMade) toast(recMade + ' wiederkehrende Rechnungen erstellt');
 if (navigator.storage?.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => { });
-window.NEXUS = { S: () => S, csvMap, csvImportRows, csvExport, dupInvoice, runRecurring, portfolioCheck, portfolioFilter, portfolioCsv, PDEMO, fixEnValues, mergeBackup, dunMail, monthTotals, moveOrder, searchAll, palette, applyProfile, PROFILES, budgetStatus, findRecurring, txHints, payee, deadlines, toIcs, parseCSV, deNum, anyDate, detectCols, findHeader, catGuess, importTx, flightComp, skillPlan, oppScore, tenderFit, supplyPlan, revenuePlan, runRules, extractContract, classify, contractDates, invTotal, packList, loadDemo, clearDemo, margin };
+window.NEXUS = { S: () => S, ent, addLicense, checkKey, SHOP, TIERS, trialLeft, csvMap, csvImportRows, csvExport, dupInvoice, runRecurring, portfolioCheck, portfolioFilter, portfolioCsv, PDEMO, fixEnValues, mergeBackup, dunMail, monthTotals, moveOrder, searchAll, palette, applyProfile, PROFILES, budgetStatus, findRecurring, txHints, payee, deadlines, toIcs, parseCSV, deNum, anyDate, detectCols, findHeader, catGuess, importTx, flightComp, skillPlan, oppScore, tenderFit, supplyPlan, revenuePlan, runRules, extractContract, classify, contractDates, invTotal, packList, loadDemo, clearDemo, margin };

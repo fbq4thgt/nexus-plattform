@@ -2,7 +2,7 @@
 
 [![Discord](https://img.shields.io/badge/Discord-join%20the%20community-5865F2?logo=discord&logoColor=white)](https://discord.gg/SpCWqRawbZ)
 
-**[Open the live app →](https://fbq4thgt.github.io/nexus-plattform/app/index.html)** · [Landing page](https://fbq4thgt.github.io/nexus-plattform/) · German + English · free
+**[Open the live app →](https://fbq4thgt.github.io/nexus-plattform/app/index.html)** · [Landing page](https://fbq4thgt.github.io/nexus-plattform/) · German + English · free to start, one-time upgrades
 
 NEXUS runs entirely in your browser. No account, no server, no tracking: your data stays in `localStorage` and you can export it as a JSON backup at any time. It installs as an app (PWA) and works offline.
 
@@ -16,6 +16,18 @@ NEXUS runs entirely in your browser. No account, no server, no tracking: your da
 **Platform** – rule-based automations that create tasks without duplicates, calendar export (.ics) of every deadline, browser reminders, optional AI agents with your own Anthropic API key, partner links and white label.
 
 ![Revenue scenarios](assets/c_revenue.png)
+
+## Pricing
+The LIFE basics are free. More is a one-time licence, sold through Gumroad – no subscription:
+
+| Version | Price | Unlocks |
+|---|---|---|
+| Free | €0 | LIFE basics |
+| Plus | €19 | all 7 private add-ons |
+| Business | €49 | the BUSINESS area + 7 business add-ons |
+| Complete | €69 | everything |
+
+Single private add-ons: €3.99 each. Every browser can try all features free for 7 days. Buy: [NEXUS](https://hektarson.gumroad.com/l/nexus) · [NEXUS Add-ons](https://hektarson.gumroad.com/l/nexus-addons). Activate the key in the app under “NEXUS ID & licences”; only the key is checked with Gumroad, your data stays in your browser.
 
 ## Free tools
 - [Subscription finder](https://fbq4thgt.github.io/nexus-plattform/tools/en/subscription-finder.html): open a bank CSV, find recurring charges, price increases and annual renewals (nothing is uploaded)
