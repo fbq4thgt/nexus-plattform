@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kündigungsschreiben-Generator: Abo & Vertrag kündigen (kostenlose Vorlage)</title>
+<meta name="description" content="Kostenloser Generator für Kündigungsschreiben: Netflix, Handy, Fitnessstudio, Strom oder Versicherung kündigen. Fertiger Brief zum Kopieren, Drucken oder als E-Mail – ohne Anmeldung.">
+<link rel="stylesheet" href="../assets/nexus.css">
+<style>#letter{white-space:pre-wrap;font-family:Georgia,serif;line-height:1.55;background:#fff;color:#111;border:1px solid var(--border);border-radius:12px;padding:28px;margin:14px 0}
+@media print{body *{visibility:hidden}#letter,#letter *{visibility:visible}#letter{position:absolute;left:0;top:0;width:100%;border:0;margin:0;padding:0}}</style>
+</head>
+<body>
+<div class="nav"><div class="in"><b><a href="../index.html" style="color:inherit;text-decoration:none">NEXUS</a></b><a href="abo-finder.html">Abo-Finder</a><a href="kuendigung.html">Kündigungsschreiben</a><a href="notice-period.html">Kündigungsfrist</a><a href="profit-calculator.html">Gewinnmarge</a><a href="hourly-rate.html">Stundensatz</a><a href="flight-compensation.html">Fluggastrechte</a><a href="wedding-budget.html">Hochzeitsbudget</a><a href="expense-tracker.html">Ausgaben</a><span class="spacer"></span><a href="../en.html" class="small">English</a><a class="btn primary" href="../app/index.html">App öffnen</a></div></div>
+<div class="wrap">
+<span class="badge b-success">Kostenloses Tool</span>
+<h1 style="margin-top:.4em">Kündigungsschreiben erstellen</h1>
+<p>Abo, Handyvertrag, Fitnessstudio, Strom oder Versicherung kündigen: Felder ausfüllen, der Brief entsteht sofort darunter. Kopieren, als PDF drucken oder direkt als E-Mail öffnen. Alles bleibt in deinem Browser.</p>
+<div class="box bordered">
+  <div class="grid g2">
+    <label>Dein Name<input id="name" autocomplete="name" placeholder="Max Mustermann"></label>
+    <label>Anbieter<input id="prov" placeholder="z. B. Netflix, Vodafone, FitX"></label>
+    <label>Deine Adresse<textarea id="addr" rows="2" autocomplete="street-address" placeholder="Musterstraße 1&#10;12345 Musterstadt"></textarea></label>
+    <label>Adresse des Anbieters (optional)<textarea id="paddr" rows="2" placeholder="steht im Vertrag, auf der Rechnung oder im Impressum"></textarea></label>
+    <label>Kunden- oder Vertragsnummer<input id="kn" placeholder="steht auf Rechnung oder im Kundenkonto"></label>
+    <label>Art des Vertrags<select id="art"><option value="Abo">Abo / Streaming</option><option value="Mobilfunkvertrag">Handy / Mobilfunk</option><option value="Mitgliedschaft">Fitnessstudio / Verein</option><option value="Energieliefervertrag">Strom / Gas</option><option value="Versicherungsvertrag">Versicherung</option><option value="Vertrag">Sonstiger Vertrag</option></select></label>
+    <label>Kündigen zum<select id="when"><option value="next">nächstmöglichen Zeitpunkt</option><option value="date">bestimmten Datum</option></select></label>
+    <label id="dateL" style="display:none">Datum<input id="date" type="date"></label>
+    <label>Ort (optional)<input id="ort" placeholder="Musterstadt"></label>
+    <label>E-Mail des Anbieters (optional)<input id="mail" type="email" placeholder="kuendigung@anbieter.de"></label>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:10px">
+    <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="conf" checked style="width:auto"> Bestätigung anfordern</label>
+    <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="sepa" checked style="width:auto"> Lastschrift-Mandat widerrufen</label>
+    <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="ads" checked style="width:auto"> Keine Rückgewinnungs-Anrufe</label>
+  </div>
+  <div id="letter" aria-live="polite"></div>
+  <div style="display:flex;flex-wrap:wrap;gap:10px">
+    <button class="btn primary" id="copy">Text kopieren</button>
+    <button class="btn" id="print">Drucken / als PDF speichern</button>
+    <a class="btn" id="mailto" href="#">Als E-Mail öffnen</a>
+  </div>
+  <div id="hint" class="note" hidden style="margin-top:10px"></div>
+</div>
+<h2>So kommt die Kündigung sicher an</h2>
+<ul>
+<li><b>Frist prüfen:</b> Bis wann die Kündigung beim Anbieter sein muss, zeigt der <a href="notice-period.html">Kündigungsfrist-Rechner</a>.</li>
+<li><b>Form:</b> Bei vielen Verbraucherverträgen reicht eine E-Mail (Textform). Steht im Vertrag ausdrücklich etwas anderes, halte dich daran oder schick den Brief per Einschreiben.</li>
+<li><b>Online abgeschlossen?</b> Seit dem 1. Juli 2022 müssen Websites, über die man Verträge abschließt, einen Kündigungsbutton haben (oft „Verträge hier kündigen“).</li>
+<li><b>Nachweis:</b> Bewahre die Bestätigung des Anbieters auf. Kommt keine, frag nach.</li>
+<li><b>Vergessene Abos finden:</b> Der <a href="abo-finder.html">Abo-Finder</a> sucht wiederkehrende Abbuchungen in deinem Kontoauszug.</li>
+</ul>
+<div class="box bordered" style="margin-top:24px">
+  <span class="badge b-info">Nie wieder eine Frist verpassen</span>
+  <p class="titlelg">NEXUS LIFE: Verträge & Abos mit Erinnerung</p>
+  <p class="small" style="margin:0">Alle Verträge an einem Ort, Fixkosten pro Jahr, und eine Aufgabe 30 Tage vor jeder Kündigungsfrist. Vertragstext einfügen, NEXUS erkennt Laufzeit und Frist.</p>
+  <a class="btn primary" href="../app/index.html#/contracts">Verträge öffnen</a>
+</div>
+<div class="box bordered" style="margin-top:24px;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:220px"><b>Fragen, Ideen oder ein Fehler?</b><br><span class="small">Komm in den NEXUS-Discord: Hilfe zu den Rechnern und zur App, Feature-Wünsche, Updates. Kostenlos, keine Werbung.</span></div><a class="btn primary" href="https://discord.gg/SpCWqRawbZ" rel="noopener" data-discord>Discord beitreten</a></div>
+<p class="caption" style="margin-top:20px">Der Brief entsteht in deinem Browser, es werden keine Daten gesendet. Vorlage ohne Gewähr, keine Rechtsberatung.</p>
+</div>
+<script>
+const $=id=>document.getElementById(id),v=id=>$(id).value.trim(),fd=s=>new Date(s+'T00:00:00').toLocaleDateString('de-DE');
+// Felder aus dem Link vorbelegen (z. B. aus dem Abo-Finder: ?anbieter=Netflix)
+const q=new URLSearchParams(location.search);if(q.get('anbieter'))$('prov').value=q.get('anbieter').slice(0,80);if(q.get('art')&&[...$('art').options].some(o=>o.value===q.get('art')))$('art').value=q.get('art');
+function letter(f){
+ const today=new Date().toLocaleDateString('de-DE'),zum=f.when==='date'&&f.date?'zum '+fd(f.date):'zum nächstmöglichen Zeitpunkt';
+ const L=[f.name||'[Dein Name]',...(f.addr?f.addr.split('\n'):['[Deine Adresse]']),'',f.prov||'[Anbieter]',...(f.paddr?f.paddr.split('\n'):[]),'',(f.ort?f.ort+', ':'')+today,'',
+  'Kündigung meines '+({Abo:'Abonnements',Mitgliedschaft:'Mitgliedschaftsvertrags'}[f.art]||f.art+'s')+(f.kn?' – Kunden-/Vertragsnummer '+f.kn:''),'','Sehr geehrte Damen und Herren,','',
+  'hiermit kündige ich meinen Vertrag'+(f.kn?' mit der Nummer '+f.kn:'')+' fristgerecht '+zum+'.'];
+ if(f.sepa)L.push('','Die Ihnen erteilte Einzugsermächtigung (SEPA-Lastschriftmandat) widerrufe ich zum Vertragsende.');
+ if(f.conf)L.push('','Bitte bestätigen Sie mir den Eingang dieser Kündigung und das Datum, zu dem der Vertrag endet, in Textform.');
+ if(f.ads)L.push('','Einer Kontaktaufnahme zu Werbe- oder Rückgewinnungszwecken widerspreche ich.');
+ L.push('','Mit freundlichen Grüßen','','',f.name||'[Dein Name]');return L.join('\n');}
+window.letter=letter;
+function form(){return {name:v('name'),addr:v('addr'),prov:v('prov'),paddr:v('paddr'),kn:v('kn'),art:$('art').value,when:$('when').value,date:$('date').value,ort:v('ort'),conf:$('conf').checked,sepa:$('sepa').checked,ads:$('ads').checked}}
+function upd(){const f=form(),t=letter(f);$('dateL').style.display=f.when==='date'?'':'none';$('letter').textContent=t;
+ const subj='Kündigung'+(f.kn?' '+f.kn:'')+(f.name?' – '+f.name:'');$('mailto').href='mailto:'+encodeURIComponent(v('mail'))+'?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(t);
+ const miss=[!f.name&&'Name',!f.prov&&'Anbieter',!f.kn&&'Kunden- oder Vertragsnummer'].filter(Boolean);$('hint').hidden=!miss.length;$('hint').textContent=miss.length?'Noch offen: '+miss.join(', ')+'. Ohne Nummer kann der Anbieter die Kündigung oft nicht zuordnen.':'';}
+document.querySelectorAll('input,select,textarea').forEach(i=>i.addEventListener('input',upd));
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('letter').textContent);$('copy').textContent='Kopiert ✓'}catch(e){const r=document.createRange();r.selectNodeContents($('letter'));getSelection().removeAllRanges();getSelection().addRange(r);$('copy').textContent='Markiert – Strg+C drücken'}setTimeout(()=>$('copy').textContent='Text kopieren',2500)});
+$('print').addEventListener('click',()=>print());
+upd();
+</script>
+</body>
+</html>
