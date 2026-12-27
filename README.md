@@ -1,5 +1,7 @@
 # NEXUS – one platform for life and business
 
+[![Discord](https://img.shields.io/badge/Discord-join%20the%20community-5865F2?logo=discord&logoColor=white)](https://discord.gg/SpCWqRawbZ)
+
 **[Open the live app →](https://fbq4thgt.github.io/nexus-plattform/app/index.html)** · [Landing page](https://fbq4thgt.github.io/nexus-plattform/) · German + English · free
 
 NEXUS runs entirely in your browser. No account, no server, no tracking: your data stays in `localStorage` and you can export it as a JSON backup at any time. It installs as an app (PWA) and works offline.
