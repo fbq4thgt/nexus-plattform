@@ -388,7 +388,8 @@ V.dashboard = () => {
   const pipe = S.data.orders.filter(o => ['Angebot', 'Auftrag', 'In Arbeit'].includes(o.status)).reduce((a, o) => a + num(o.value), 0);
   const own = !S.demo && Object.values(S.data).some(v => Array.isArray(v) && v.length), bAge = S.lastBackup ? -daysUntil(S.lastBackup) : null;
   const backupNote = own && (bAge === null || bAge > 30) ? `<div class="note" style="margin-bottom:14px">${bAge === null ? 'Noch kein Backup.' : 'Letztes Backup vor ' + bAge + ' Tagen.'} Deine Daten liegen nur in diesem Browser. <a class="btn sm" href="#/settings">Backup exportieren</a></div>` : '';
-  const dcNote = S.settings.noDc ? '' : `<div class="note" style="margin-bottom:14px">NEXUS hat einen Discord: Hilfe, Ideen, Updates. <a class="btn sm" href="https://discord.gg/SpCWqRawbZ" target="_blank" rel="noopener">Discord beitreten</a> <button class="btn sm" id="dcHide">Ausblenden</button></div>`;
+  // Erst nach dem Einstieg (eigene oder Beispieldaten) zeigen, damit Neue zuerst die Begrüßung sehen
+  const dcNote = S.settings.noDc || !Object.values(S.data).some(v => Array.isArray(v) && v.length) ? '' : `<div class="note" style="margin-bottom:14px">NEXUS hat einen Discord: Hilfe, Ideen, Updates. <a class="btn sm" href="https://discord.gg/SpCWqRawbZ" target="_blank" rel="noopener">Discord beitreten</a> <button class="btn sm" id="dcHide">Ausblenden</button></div>`;
   return `${backupNote}${dcNote}${S.demo ? `<div class="note" style="margin-bottom:14px">Beispieldaten aktiv. <button class="btn sm" id="clearDemo">Beispieldaten löschen</button></div>` : (!Object.values(S.data).some(v => Array.isArray(v) && v.length) ? `<div class="panel"><h3>Willkommen bei ${esc(S.brand.name)}</h3><p class="muted">Leg los mit eigenen Daten oder schau dir die Plattform mit Beispieldaten an.</p><button class="btn primary" id="loadDemo">Beispieldaten laden</button><h3 style="margin-top:18px">Oder direkt einrichten: Wofür nutzt du NEXUS?</h3><div class="mkt">${Object.entries(PROFILES).map(([k, p]) => `<div class="card"><b>${esc(p.n)}</b><span class="small">${esc(p.d)}</span><button class="btn sm primary" data-profile="${k}">So einrichten</button></div>`).join('')}</div></div>` : '')}
   <div class="cards">
     <div class="card"><div class="k">Offene Aufgaben</div><div class="v">${open.length}</div><div class="s">${open.filter(t => daysUntil(t.due) < 0).length} überfällig</div></div>
@@ -764,6 +765,7 @@ function render() {
   bind();
 }
 function bind() {
+  const pb = $('#palBtn'); if (pb && /Mac|iPhone|iPad/.test(navigator.platform)) pb.textContent = '⌘K';
   const on = (sel, fn) => document.querySelectorAll(sel).forEach(el => el.addEventListener(el.tagName === 'INPUT' || el.tagName === 'SELECT' ? 'change' : 'click', fn));
   const r = route();
   on('#pfImp', e => { const fl = e.currentTarget.files[0]; if (!fl) return; fl.text().then(t => { try { S.portfolio = portfolioCheck(JSON.parse(t)); save(); render(); toast(S.portfolio.products.length + ' Produkte geladen'); } catch (err) { toast('Keine NEXUS-Portfolio-Datei'); } }); });
