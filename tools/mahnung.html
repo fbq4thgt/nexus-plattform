@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mahnung schreiben kostenlos: Zahlungserinnerung, 1. und letzte Mahnung (Vorlage)</title>
+<meta name="description" content="Kostenloser Mahnungs-Generator: freundliche Zahlungserinnerung, 1. Mahnung oder letzte Mahnung mit neuer Frist und optionaler Mahngebühr. Fertig zum Kopieren, Drucken oder als E-Mail – ohne Anmeldung.">
+<!--og-->
+<link rel="canonical" href="https://fbq4thgt.github.io/nexus-plattform/tools/mahnung.html">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://fbq4thgt.github.io/nexus-plattform/tools/mahnung.html">
+<meta property="og:title" content="Mahnung schreiben kostenlos: Zahlungserinnerung, 1. und letzte Mahnung (Vorlage)">
+<meta property="og:description" content="Kostenloser Mahnungs-Generator: freundliche Zahlungserinnerung, 1. Mahnung oder letzte Mahnung mit neuer Frist und optionaler Mahngebühr. Fertig zum Kopieren, Drucken oder als E-Mail – ohne Anmeldung.">
+<meta property="og:image" content="https://fbq4thgt.github.io/nexus-plattform/assets/og/mahnung.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Mahnung schreiben","url":"https://fbq4thgt.github.io/nexus-plattform/tools/mahnung.html","description":"Kostenloser Mahnungs-Generator: freundliche Zahlungserinnerung, 1. Mahnung oder letzte Mahnung mit neuer Frist und optionaler Mahngebühr. Fertig zum Kopieren, Drucken oder als E-Mail – ohne Anmeldung.","applicationCategory":"UtilitiesApplication","operatingSystem":"Any (browser)","inLanguage":"de","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+<!--/og-->
+<link rel="stylesheet" href="../assets/nexus.css">
+<style>#letter{white-space:pre-wrap;font-family:Georgia,serif;line-height:1.55;background:#fff;color:#111;border:1px solid var(--border);border-radius:12px;padding:28px;margin:14px 0}
+@media print{body *{visibility:hidden}#letter,#letter *{visibility:visible}#letter{position:absolute;left:0;top:0;width:100%;border:0;margin:0;padding:0}}</style>
+</head>
+<body>
+<div class="nav"><div class="in"><b><a href="../index.html" style="color:inherit;text-decoration:none">NEXUS</a></b><a href="rechnung.html">Rechnung</a><a href="mahnung.html">Mahnung</a><a href="abo-finder.html">Abo-Finder</a><a href="kuendigung.html">Kündigungsschreiben</a><a href="notice-period.html">Kündigungsfrist</a><a href="profit-calculator.html">Gewinnmarge</a><a href="hourly-rate.html">Stundensatz</a><a href="flight-compensation.html">Fluggastrechte</a><a href="wedding-budget.html">Hochzeitsbudget</a><a href="expense-tracker.html">Ausgaben</a><span class="spacer"></span><a href="../en.html" class="small">English</a><a class="btn primary" href="../app/index.html">App öffnen</a></div></div>
+<div class="wrap">
+<span class="badge b-success">Kostenloses Tool</span>
+<h1 style="margin-top:.4em">Mahnung schreiben</h1>
+<p>Kunde hat nicht gezahlt? Stufe wählen, Rechnungsdaten eintragen, der Brief entsteht sofort darunter – von der freundlichen Zahlungserinnerung bis zur letzten Mahnung. Kopieren, als PDF drucken oder als E-Mail öffnen.</p>
+<div class="box bordered">
+  <div class="grid g3">
+    <label>Stufe<select id="stage"><option value="0">Zahlungserinnerung (freundlich)</option><option value="1">1. Mahnung</option><option value="2">Letzte Mahnung</option></select></label>
+    <label>Dein Name / Firma<input id="from" placeholder="Erika Muster Grafikdesign"></label>
+    <label>Deine Anschrift<input id="fromAddr" placeholder="Musterstraße 1, 12345 Musterstadt"></label>
+    <label>Kunde<input id="to" placeholder="Beispiel GmbH"></label>
+    <label>Anschrift des Kunden<input id="toAddr" placeholder="Kundenweg 22, 54321 Beispielstadt"></label>
+    <label>Rechnungsnummer<input id="no" placeholder="2027-001"></label>
+    <label>Rechnungsdatum<input id="idate" type="date"></label>
+    <label>Fällig seit<input id="due" type="date"></label>
+    <label>Offener Betrag (€)<input id="amt" type="number" step="any" placeholder="928,20"></label>
+    <label>Neue Frist (Tage ab heute)<input id="days" type="number" value="10"></label>
+    <label>Mahngebühr (€, optional)<input id="fee" type="number" step="any" placeholder="0"></label>
+    <label>Bankverbindung<input id="pay" placeholder="IBAN DE00 … · Musterbank"></label>
+  </div>
+  <div id="letter" aria-live="polite"></div>
+  <div style="display:flex;flex-wrap:wrap;gap:10px">
+    <button class="btn primary" id="copy">Text kopieren</button>
+    <button class="btn" id="print">Drucken / als PDF speichern</button>
+    <a class="btn" id="mailto" href="#">Als E-Mail öffnen</a>
+  </div>
+</div>
+<h2>Wann welche Stufe?</h2>
+<ul>
+<li><b>Zahlungserinnerung:</b> ein paar Tage nach Fälligkeit. Freundlich, denn oft ist die Rechnung nur untergegangen.</li>
+<li><b>1. Mahnung:</b> wenn auf die Erinnerung nichts kam, mit neuer, klarer Frist.</li>
+<li><b>Letzte Mahnung:</b> mit Hinweis auf weitere Schritte, zum Beispiel das gerichtliche Mahnverfahren.</li>
+</ul>
+<p>Eine bestimmte Zahl von Mahnungen schreibt das Gesetz nicht vor. Verzug tritt nach § 286 BGB unter anderem durch eine Mahnung ein, bei Verbrauchern spätestens 30 Tage nach Fälligkeit und Zugang der Rechnung, wenn darauf in der Rechnung hingewiesen wurde. Ab Verzug können Verzugszinsen und gegenüber Unternehmen eine Pauschale von 40 € (§ 288 BGB) verlangt werden. Mahngebühren sollten nur die tatsächlichen Kosten abdecken. Keine Rechtsberatung – im Zweifel fachlich prüfen lassen.</p>
+<div class="box bordered" style="margin-top:24px"><span class="badge b-info">Nie wieder einer Zahlung hinterherlaufen</span><p class="titlelg">NEXUS BUSINESS: offene Rechnungen im Blick</p><p class="small" style="margin:0">NEXUS zeigt überfällige Rechnungen auf dem Dashboard, legt automatisch eine Aufgabe an und schreibt die Zahlungserinnerung per E-Mail vor. Kostenlos, im Browser, ohne Konto.</p><a class="btn primary" href="../app/index.html#/invoices">Rechnungen in NEXUS öffnen</a></div>
+<div class="box bordered" style="margin-top:24px;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:220px"><b>Fragen, Ideen oder ein Fehler?</b><br><span class="small">Komm in den NEXUS-Discord: Hilfe zu den Rechnern und zur App, Feature-Wünsche, Updates. Kostenlos, keine Werbung.</span></div><a class="btn primary" href="https://discord.gg/SpCWqRawbZ" rel="noopener" data-discord>Discord beitreten</a></div>
+<p class="caption" style="margin-top:20px">Der Brief entsteht in deinem Browser, es werden keine Daten gesendet. Vorlage ohne Gewähr, keine Rechtsberatung.</p>
+</div>
+<script>
+const $=id=>document.getElementById(id),v=id=>$(id).value.trim(),n=x=>Number(String(x).replace(',','.'))||0;
+const eur=x=>x.toLocaleString('de-DE',{style:'currency',currency:'EUR'}),fd=s=>s?new Date(s+'T00:00:00').toLocaleDateString('de-DE'):'',iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+function letter(f){
+ const today=new Date(),dl=new Date(today);dl.setDate(dl.getDate()+(n(f.days)||10));
+ const amt=eur(n(f.amt)),fee=n(f.fee),tot=eur(n(f.amt)+fee),inv='Rechnung Nr. '+(f.no||'[Nr.]')+(f.idate?' vom '+fd(f.idate):''),due=f.due?fd(f.due):'[Datum]',by=fd(iso(dl));
+ const subj=['Zahlungserinnerung','1. Mahnung','Letzte Mahnung'][f.stage]+' – '+inv;
+ const L=[f.from||'[Dein Name / Firma]',f.fromAddr||'[Deine Anschrift]','',f.to||'[Kunde]',f.toAddr||'[Anschrift des Kunden]','',today.toLocaleDateString('de-DE'),'',subj,'','Sehr geehrte Damen und Herren,',''];
+ if(f.stage==0)L.push('sicher ist es Ihrer Aufmerksamkeit entgangen: Unsere '+inv+' über '+amt+' ist seit dem '+due+' fällig.','','Bitte überweisen Sie den Betrag bis zum '+by+' auf das unten genannte Konto.','','Sollten Sie bereits gezahlt haben, betrachten Sie dieses Schreiben bitte als gegenstandslos.');
+ if(f.stage==1)L.push('leider konnten wir zu unserer '+inv+', fällig seit dem '+due+', bis heute keinen Zahlungseingang feststellen.','','Bitte überweisen Sie den offenen Betrag von '+amt+(fee?' zuzüglich '+eur(fee)+' Mahngebühr, insgesamt '+tot+',':'')+' bis spätestens '+by+'.','','Falls sich Ihre Zahlung mit diesem Schreiben überschnitten hat, ist es gegenstandslos.');
+ if(f.stage==2)L.push('trotz unserer bisherigen Schreiben ist unsere '+inv+', fällig seit dem '+due+', weiterhin offen.','','Wir fordern Sie letztmalig auf, den Gesamtbetrag von '+tot+(fee?' (offener Betrag '+amt+' zuzüglich '+eur(fee)+' Mahngebühr)':'')+' bis spätestens '+by+' zu überweisen.','','Sollte bis dahin kein Zahlungseingang erfolgen, werden wir ohne weitere Ankündigung weitere Schritte einleiten, zum Beispiel das gerichtliche Mahnverfahren. Die dadurch entstehenden Kosten gehen zu Ihren Lasten.');
+ L.push('',f.pay?'Bankverbindung: '+f.pay:'Bankverbindung: [IBAN]','','Mit freundlichen Grüßen','','',f.from||'[Dein Name / Firma]');
+ return {subj,text:L.join('\n')};}
+window.letter=letter;
+function form(){return {stage:+$('stage').value,from:v('from'),fromAddr:v('fromAddr'),to:v('to'),toAddr:v('toAddr'),no:v('no'),idate:$('idate').value,due:$('due').value,amt:$('amt').value,days:$('days').value,fee:$('fee').value,pay:v('pay')}}
+const KEEP=['from','fromAddr','pay'];
+function upd(){const r=letter(form());$('letter').textContent=r.text;$('mailto').href='mailto:?subject='+encodeURIComponent(r.subj)+'&body='+encodeURIComponent(r.text);const k={};KEEP.forEach(x=>k[x]=$(x).value);localStorage.setItem('nexus.mahnung',JSON.stringify(k));}
+try{const k=JSON.parse(localStorage.getItem('nexus.mahnung'));if(k)KEEP.forEach(x=>{if(k[x])$(x).value=k[x]})}catch(e){}
+document.querySelectorAll('input,select').forEach(i=>i.addEventListener('input',upd));
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('letter').textContent);$('copy').textContent='Kopiert ✓'}catch(e){const r=document.createRange();r.selectNodeContents($('letter'));getSelection().removeAllRanges();getSelection().addRange(r);$('copy').textContent='Markiert – Strg+C drücken'}setTimeout(()=>$('copy').textContent='Text kopieren',2500)});
+$('print').addEventListener('click',()=>print());
+upd();
+</script>
+</body>
+</html>
