@@ -4,7 +4,7 @@ const NX_LANG = localStorage.getItem('nexus.lang') || ((navigator.language || 'd
   if (NX_LANG !== 'en') return;
   document.documentElement.lang = 'en';
   const D = window.NX_EN || {};
-  const tr = s => D[s] ?? D[s.trim()];
+  const tr = s => { if (D[s] !== undefined) return D[s]; const k = s.trim(), x = D[k]; return x === undefined ? undefined : s.replace(k, () => x); }; // Leerzeichen am Rand (z. B. vor Links) behalten
   const t = s => { const x = tr(s); if (x !== undefined) return x; const p = pat(s); return p ?? s; };
   const parts = (s, sep) => { const a = s.split(sep); const b = a.map(x => tr(x) ?? pat(x) ?? x); return b.some((x, i) => x !== a[i]) ? b.join(sep) : null; };
   const WD = { 'Mo.': 'Mon', 'Di.': 'Tue', 'Mi.': 'Wed', 'Do.': 'Thu', 'Fr.': 'Fri', 'Sa.': 'Sat', 'So.': 'Sun' };
