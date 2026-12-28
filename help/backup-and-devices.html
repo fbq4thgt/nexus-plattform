@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Backup and devices – NEXUS help</title>
+<meta name="description" content="How to back up NEXUS, move your data to another device and merge two backups. There is no automatic sync.">
+<link rel="canonical" href="https://fbq4thgt.github.io/nexus-plattform/help/backup-and-devices.html">
+<link rel="icon" href="../app/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/nexus.css">
+</head>
+<body>
+<div class="nav"><div class="in"><b><a href="../en.html" style="color:inherit">NEXUS</a></b><a href="index.html">Help</a><a href="getting-started.html">Getting started</a><a href="import-bank-csv.html">Import a bank CSV</a><a href="subscriptions.html">Subscriptions</a><a href="invoices-and-sales-tax.html">Invoices and sales tax</a><a href="landlords.html">Landlords</a><a href="license-and-restore.html">License and restore</a><a href="backup-and-devices.html" aria-current="page">Backup and devices</a><a href="privacy-how-data-is-stored.html">Privacy and storage</a><a href="faq.html">FAQ</a><span class="spacer"></span><a class="btn primary" href="../app/index.html">Open the app</a></div></div>
+<main class="wrap">
+<h1>Backup and using several devices</h1>
+<p class="note">NEXUS has no automatic sync and we have no copy of your data. If the browser data is lost and you have no backup file, your entries are gone.</p>
+
+<h2>Make a backup</h2>
+<p>Open <b>Settings &amp; sharing</b> and click <b>Export backup</b>. You get a .json file. Do this regularly and keep it somewhere safe. It is <b>not encrypted</b> and contains your entries and license keys. Your AI API key is left out.</p>
+<img class="img" src="../assets/help/backup.png" alt="Backup and moving to another device panel with Export, Import and Merge buttons" width="820" height="332" style="height:auto" loading="lazy">
+
+<h2>Move to another device</h2>
+<ol>
+<li>Export a backup on the old device.</li>
+<li>Copy the file to the new one (USB stick, cloud folder or an email to yourself).</li>
+<li>On the new device open NEXUS → Settings &amp; sharing → <b>Import backup</b>.</li>
+</ol>
+
+<h2>Import or merge?</h2>
+<table>
+<tr><th>Button</th><th>Effect</th></tr>
+<tr><td><b>Import backup</b></td><td>Replaces everything in this browser with the file, right away. Export a backup first if this browser already has data.</td></tr>
+<tr><td><b>Merge backup</b></td><td>Adds entries and licenses that are missing. Existing entries are not changed, so edits or deletions made on the other device are not carried over.</td></tr>
+</table>
+
+<h2>Things that can delete your data</h2>
+<ul>
+<li>Clearing browsing or site data, or using a private window.</li>
+<li><b>Delete all data</b> in Settings.</li>
+<li>Safari can remove a website’s stored data after seven days of Safari use without visiting it (<a href="https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/" rel="noopener">WebKit’s explanation</a>). Apps added to the Home Screen are counted separately. A backup protects you either way.</li>
+</ul>
+<p>Each browser, and on some devices the installed app, has its own storage. If your data seems to be gone, check the place where you entered it.</p>
+<hr class="divider" style="margin-top:32px">
+<p class="caption">Still stuck? Ask on <a href="https://discord.gg/SpCWqRawbZ" rel="noopener">Discord</a> or in <a href="https://github.com/fbq4thgt/nexus-plattform/discussions" rel="noopener">GitHub discussions</a>. Both are public: never post license keys, bank files or backup files. <a href="index.html">All help topics</a></p>
+</main>
+</body>
+</html>

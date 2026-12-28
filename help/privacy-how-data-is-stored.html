@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy: how your data is stored – NEXUS help</title>
+<meta name="description" content="Where NEXUS stores your data and exactly which requests leave your browser.">
+<link rel="canonical" href="https://fbq4thgt.github.io/nexus-plattform/help/privacy-how-data-is-stored.html">
+<link rel="icon" href="../app/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/nexus.css">
+</head>
+<body>
+<div class="nav"><div class="in"><b><a href="../en.html" style="color:inherit">NEXUS</a></b><a href="index.html">Help</a><a href="getting-started.html">Getting started</a><a href="import-bank-csv.html">Import a bank CSV</a><a href="subscriptions.html">Subscriptions</a><a href="invoices-and-sales-tax.html">Invoices and sales tax</a><a href="landlords.html">Landlords</a><a href="license-and-restore.html">License and restore</a><a href="backup-and-devices.html">Backup and devices</a><a href="privacy-how-data-is-stored.html" aria-current="page">Privacy and storage</a><a href="faq.html">FAQ</a><span class="spacer"></span><a class="btn primary" href="../app/index.html">Open the app</a></div></div>
+<main class="wrap">
+<h1>How your data is stored</h1>
+<p>Your entries are saved in your browser’s local storage on your device. There is no NEXUS account and no NEXUS database. The app has no analytics or advertising scripts.</p>
+<p class="note">Local storage is <b>not encrypted</b> by NEXUS. Anyone who can use your browser profile can open the app and read your entries. Use your device’s lock screen and don’t enter passwords anywhere in NEXUS.</p>
+
+<h2>What leaves your browser</h2>
+<table>
+<tr><th>When</th><th>Where to</th><th>What is sent</th></tr>
+<tr><td>You load the website or app</td><td>GitHub Pages, our web host</td><td>A normal web request (IP address, browser details). Not your entries.</td></tr>
+<tr><td>You activate a Gumroad key, and about weekly afterwards</td><td>api.gumroad.com</td><td>The license key and product ID.</td></tr>
+<tr><td>You activate a Digistore24 key, and about weekly afterwards</td><td>Our web host</td><td>A download of the list of key fingerprints. Your key is compared in your browser and not sent.</td></tr>
+<tr><td>Only if you add your own Anthropic API key <i>and</i> click an AI button</td><td>api.anthropic.com</td><td>The text you pasted into the Inbox, or for an agent: open tasks, contracts (name, cost, deadline) and open invoices (number, customer, amount, due date).</td></tr>
+<tr><td>You click a link (shop, Discord, GitHub, payment link)</td><td>That site</td><td>That site’s own privacy rules apply.</td></tr>
+</table>
+<p>Payment reminders open a draft in your own email program; nothing is sent until you send it. Bank CSV files are read in the browser and not uploaded. Files you export or share (backup, CSV, calendar, report) go wherever you put them.</p>
+
+<h2>Delete your data</h2>
+<p>Settings &amp; sharing → <b>Delete all data</b> removes your entries from this browser. Delete exported files yourself. Purchase records held by Gumroad or Digistore24 are not affected.</p>
+<hr class="divider" style="margin-top:32px">
+<p class="caption">Still stuck? Ask on <a href="https://discord.gg/SpCWqRawbZ" rel="noopener">Discord</a> or in <a href="https://github.com/fbq4thgt/nexus-plattform/discussions" rel="noopener">GitHub discussions</a>. Both are public: never post license keys, bank files or backup files. <a href="index.html">All help topics</a></p>
+</main>
+</body>
+</html>

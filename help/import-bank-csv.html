@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Import a bank CSV – NEXUS help</title>
+<meta name="description" content="How to import a US or UK bank or card CSV export into NEXUS, which formats work and how to fix common problems.">
+<link rel="canonical" href="https://fbq4thgt.github.io/nexus-plattform/help/import-bank-csv.html">
+<link rel="icon" href="../app/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/nexus.css">
+</head>
+<body>
+<div class="nav"><div class="in"><b><a href="../en.html" style="color:inherit">NEXUS</a></b><a href="index.html">Help</a><a href="getting-started.html">Getting started</a><a href="import-bank-csv.html" aria-current="page">Import a bank CSV</a><a href="subscriptions.html">Subscriptions</a><a href="invoices-and-sales-tax.html">Invoices and sales tax</a><a href="landlords.html">Landlords</a><a href="license-and-restore.html">License and restore</a><a href="backup-and-devices.html">Backup and devices</a><a href="privacy-how-data-is-stored.html">Privacy and storage</a><a href="faq.html">FAQ</a><span class="spacer"></span><a class="btn primary" href="../app/index.html">Open the app</a></div></div>
+<main class="wrap">
+<h1>Import your bank statement (CSV)</h1>
+<p>NEXUS reads a CSV file you download from your bank. The file is read in your browser and is not uploaded. There is no bank login and no automatic bank feed.</p>
+
+<h2>Step by step</h2>
+<ol>
+<li>In your online banking, download your transactions as <b>CSV</b>. Where that button is differs from bank to bank. Twelve months or more gives the best results for yearly charges.</li>
+<li>Recommended: <a href="backup-and-devices.html">export a NEXUS backup</a> first, so you can undo an import that went wrong.</li>
+<li>In NEXUS open <b>Finances</b> and click <b>Import bank statement (CSV)</b>.</li>
+<li>Choose the file and check the columns: <b>Date</b>, and either <b>Amount</b> or <b>Money out</b> / <b>Money in</b>.</li>
+<li>Click <b>Import</b>. A message says how many rows were imported, skipped as duplicates, or had no readable date or amount.</li>
+</ol>
+<img class="img" src="../assets/help/csv-columns.png" alt="Import dialog with the columns of a sample checking account file mapped to date, amount and description" width="640" height="517" style="height:auto" loading="lazy">
+<p class="caption">Screenshot with a sample file.</p>
+
+<h2>Which files work</h2>
+<p>We test with sample files modelled on these export layouts. Banks change their exports, so this is not a guarantee.</p>
+<ul>
+<li><b>US:</b> Chase (checking), Bank of America, Wells Fargo, Citi, Capital One, American Express</li>
+<li><b>UK:</b> Barclays, HSBC, Lloyds, Monzo, Nationwide</li>
+</ul>
+<p>Other banks usually work if the file has a date and an amount. Details:</p>
+<ul>
+<li>File types: .csv or .txt, separated by commas, semicolons or tabs. Excel, OFX, QFX and PDF statements are not supported.</li>
+<li>Extra lines above the column headings are skipped. Files without headings are recognized by their content.</li>
+<li>Separate debit and credit columns are supported.</li>
+<li>Currency symbols are ignored and amounts are <b>not converted</b>. Choose your display currency under Settings.</li>
+</ul>
+
+<h2>Something looks wrong</h2>
+<h3>Spending shows up as income</h3>
+<p>Many card statements list charges as positive numbers. Tick <b>Charges are shown as positive amounts (credit card): flip signs</b> before you import.</p>
+<h3>Day and month are swapped</h3>
+<p>If a date in the file has a number above 12, NEXUS can tell the order. If every date is ambiguous (like 03/04/2026), it follows your browser language: US English reads month/day, others day/month. Check your browser language before importing.</p>
+<h3>Rows are missing</h3>
+<p>Duplicates are skipped by date, amount, type and description. Two truly identical charges on the same day are counted once; add the second one by hand with <b>+ New</b>.</p>
+<h3>“Please choose the date and amount columns”</h3>
+<p>Pick them in the two drop-down lists. If the lists show nothing useful, the file is probably not a transaction export.</p>
+<h3>A subscription is not detected</h3>
+<p>NEXUS suggests a recurring payment when it sees at least two charges to the same payee, about monthly or about yearly, with a similar amount. A price change is allowed once there are three or more charges. Weekly and quarterly charges are not detected, and groceries, transport and leisure spending are left out. Charges through PayPal, Apple, Google, Klarna or Amazon digital are listed separately under <b>Worth a closer look</b>. Add anything else as a contract yourself.</p>
+
+<p>After the import: <a href="subscriptions.html">subscriptions, price increases and cancel-by dates</a>.</p>
+<p>Just want a quick look without the app? Use the <a href="../tools/en/subscription-finder.html">free subscription finder</a>.</p>
+<hr class="divider" style="margin-top:32px">
+<p class="caption">Still stuck? Ask on <a href="https://discord.gg/SpCWqRawbZ" rel="noopener">Discord</a> or in <a href="https://github.com/fbq4thgt/nexus-plattform/discussions" rel="noopener">GitHub discussions</a>. Both are public: never post license keys, bank files or backup files. <a href="index.html">All help topics</a></p>
+</main>
+</body>
+</html>

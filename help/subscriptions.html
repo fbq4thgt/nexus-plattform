@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Subscriptions, cancellations and price increases – NEXUS help</title>
+<meta name="description" content="How NEXUS finds recurring charges and price increases, tracks cancel-by dates and checks charges after you cancel.">
+<link rel="canonical" href="https://fbq4thgt.github.io/nexus-plattform/help/subscriptions.html">
+<link rel="icon" href="../app/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/nexus.css">
+</head>
+<body>
+<div class="nav"><div class="in"><b><a href="../en.html" style="color:inherit">NEXUS</a></b><a href="index.html">Help</a><a href="getting-started.html">Getting started</a><a href="import-bank-csv.html">Import a bank CSV</a><a href="subscriptions.html" aria-current="page">Subscriptions</a><a href="invoices-and-sales-tax.html">Invoices and sales tax</a><a href="landlords.html">Landlords</a><a href="license-and-restore.html">License and restore</a><a href="backup-and-devices.html">Backup and devices</a><a href="privacy-how-data-is-stored.html">Privacy and storage</a><a href="faq.html">FAQ</a><span class="spacer"></span><a class="btn primary" href="../app/index.html">Open the app</a></div></div>
+<main class="wrap">
+<h1>Subscriptions and cancellations</h1>
+<p>NEXUS works from two things: the bank CSV you <a href="import-bank-csv.html">import</a> and the contracts you enter. It does not log in to your bank and it cannot cancel anything for you. These features are part of the free LIFE basics.</p>
+<h2>Find recurring charges</h2>
+<p>Open <b>Contracts &amp; subscriptions</b> after an import. A payment is suggested when there are at least two charges to the same payee, about monthly or about yearly, with a similar amount. With three or more charges, one price change is shown as <b>Price increased</b>. Weekly and quarterly charges are not detected. Check <b>Worth a closer look</b> for PayPal, app store and single larger payments.</p>
+<img class="img" src="../assets/help/subscriptions.png" alt="Recurring payments detected from sample transactions, with a price increase marked" width="820" height="325" style="height:auto" loading="lazy">
+<p class="caption">Screenshot with sample transactions.</p>
+<h2>Turn a charge into a contract</h2>
+<p><b>Add as contract</b> fills in a starting point: the last charge date as start, a term of one month (or one year) and a notice period of 30 days. <b>These are guesses.</b> Replace them with the values from your contract, otherwise the <b>Cancel by</b> date will be wrong. A task for it appears 30 days before that date.</p>
+<h2>After you cancel</h2>
+<ol>
+<li>Cancel with the provider. The <a href="../tools/en/cancellation-letter.html">cancellation letter generator</a> can help with the wording.</li>
+<li>Edit the contract and enter <b>Cancelled on</b>. From that date it no longer counts towards your fixed costs.</li>
+<li>Import your next bank CSV. Under <b>Check charges</b>, NEXUS flags payments to that provider after the cancellation date.</li>
+</ol>
+<p><b>Check charges</b> also compares charges with saved contracts and points out a changed price. <b>Use new amount</b> updates the contract. Matching is by the provider or contract name in the bank text, so confirm each hit on your statement.</p>
+<hr class="divider" style="margin-top:32px">
+<p class="caption">Still stuck? Ask on <a href="https://discord.gg/SpCWqRawbZ" rel="noopener">Discord</a> or in <a href="https://github.com/fbq4thgt/nexus-plattform/discussions" rel="noopener">GitHub discussions</a>. Both are public: never post license keys, bank files or backup files. <a href="index.html">All help topics</a></p>
+</main>
+</body>
+</html>
