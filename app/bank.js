@@ -76,6 +76,8 @@ function hints(tx) {
   }
   return { agg: agg.sort((a, b) => b.sum - a.sum), yearly: yearly.sort((a, b) => a.renew.localeCompare(b.renew)) };
 }
+// Miete, Hypothek, Kredit-/Darlehensraten: wiederkehrend, aber kein kündbares Abo → als „fixed“ markiert, die App zeigt sie getrennt.
+const FIXED = /\b(miete|kaltmiete|warmmiete|rent|mortgage|hypothek\w*|darlehen\w*|kredit|kreditrate|ratenkredit|tilgung|loan|student loan|car payment|auto loan)\b/i;
 // known: Namen bereits eingetragener Verträge, die nicht noch einmal vorgeschlagen werden.
 function recurring(tx, known = []) {
   const g = groups(tx); known = known.map(payee).filter(Boolean);
@@ -91,7 +93,7 @@ function recurring(tx, known = []) {
     if (known.some(c => c.includes(k) || k.includes(c))) continue;
     const name = rs[rs.length - 1].desc.split(' – ')[0];
     const cur = steps.length ? amts.slice(steps[0]) : amts, cost = cur.reduce((a, x) => a + x, 0) / cur.length;
-    out.push({ key: k, name, cost: Math.round(cost * 100) / 100, interval, hike: steps.length ? { from: amts[steps[0] - 1], to: amts[steps[0]], date: rs[steps[0]].date } : null, n: rs.length, last: rs[rs.length - 1].date, next: interval === 'monatlich' ? addMonths(rs[rs.length - 1].date, 1) : addMonths(rs[rs.length - 1].date, 12), avgGap });
+    out.push({ key: k, name, fixed: FIXED.test(rs.map(r => r.desc).join(' ')), cost: Math.round(cost * 100) / 100, interval, hike: steps.length ? { from: amts[steps[0] - 1], to: amts[steps[0]], date: rs[steps[0]].date } : null, n: rs.length, last: rs[rs.length - 1].date, next: interval === 'monatlich' ? addMonths(rs[rs.length - 1].date, 1) : addMonths(rs[rs.length - 1].date, 12), avgGap });
   }
   return out.sort((a, b) => yearCost(b) - yearCost(a));
 }

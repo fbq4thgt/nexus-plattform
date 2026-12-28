@@ -65,7 +65,7 @@ const tile=(k,v,c='t-blue')=>`<div class="tile ${c}"><span class="xs">${k.toUppe
 // CSV-Text → Ergebnis; auch für Tests (window.run).
 // setup(): Kopfzeile oder Spalten nach Inhalt, getrennte Debit/Credit-Spalten, Datumslesart und Kreditkarten-Vorzeichen.
 function run(text){const st=B.setup(B.parseCSV(text)),map=st.map;if(map.date<0||(map.amount<0&&map.out<0&&map.in<0))return null;
- const tx=st.body.map(r=>B.rowToTx(r,map)).filter(Boolean);return {tx,rec:B.recurring(tx),hints:B.hints(tx)};}
+ const tx=st.body.map(r=>B.rowToTx(r,map)).filter(Boolean);return {tx,rec:B.recurring(tx).filter(r=>!r.fixed),hints:B.hints(tx)};} // Miete/Kredit sind kein Abo
 window.run=run;
 function show(res){const h=$('hint');
  if(!res){$('tiles').innerHTML='';$('out').innerHTML='';h.hidden=false;h.textContent='In der Datei wurden keine Spalten für Datum und Betrag gefunden. Ist es der CSV-Export der Umsätze (nicht PDF)?';return}

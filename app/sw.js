@@ -1,5 +1,5 @@
 // Offline-Cache: App-Hülle zuerst aus dem Netz, bei Ausfall aus dem Cache.
-const BUILD = '6413387'; // NX_BUILD: tools_src/deploy.py setzt die Build-ID → jeder Deploy ändert sw.js → Browser installiert den neuen SW
+const BUILD = 'dbf4b94'; // NX_BUILD: tools_src/deploy.py setzt die Build-ID → jeder Deploy ändert sw.js → Browser installiert den neuen SW
 const C = 'nexus-v5'; // bleibt gleich: network-first braucht keinen neuen Cache-Namen, und ein Wechsel würde den Offline-Bestand löschen
 const FILES = ['./', './index.html', './app.css', './app.js', './bank.js', './i18n.js', './i18n-en.js', './icon.svg', './icon-192.png', './icon-512.png', './manifest.webmanifest', '../assets/nexus.css'];
 // Beim Installieren alle Shell-Dateien am HTTP-Cache vorbei neu laden: app.js, i18n-en.js, bank.js kommen zusammenpassend aus einem Stand.
