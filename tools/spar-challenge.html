@@ -64,11 +64,12 @@ const $=id=>document.getElementById(id),KEY='nexus.challenge52';
 let S={b:1,cur:'EUR',dir:'up',st:'',done:[]};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
 const q=new URLSearchParams(location.search);if(q.get('b'))S.b=+q.get('b')||1;if(q.get('cur'))S.cur=q.get('cur');if(q.get('dir'))S.dir=q.get('dir')==='down'?'down':'up';
+if(![...$('cur').options].some(o=>o.value===S.cur))S.cur='EUR';
 if(!S.st){const d=new Date();d.setDate(d.getDate()+((8-d.getDay())%7||7));S.st=d.toISOString().slice(0,10)}
 // Woche k (1..52): Betrag k*b, rückwärts (53-k)*b
 function plan(b,dir){return Array.from({length:52},(_,i)=>(dir==='down'?52-i:i+1)*b)}
 window.plan=plan;
-const money=v=>{try{return v.toLocaleString(L.loc,{style:'currency',currency:S.cur})}catch(e){return v.toFixed(2)+' '+S.cur}};
+const money=v=>v.toLocaleString(L.loc,{style:'currency',currency:S.cur});
 function draw(){const p=plan(+S.b||1,S.dir),goal=p.reduce((a,v)=>a+v,0);let run=0,sv=0;
  $('tbl').tBodies[0].innerHTML=p.map((v,i)=>{run+=v;const on=S.done.includes(i);if(on)sv+=v;const d=new Date(S.st+'T00:00:00');d.setDate(d.getDate()+7*i);
   return `<tr class="${on?'done':''}"><td><input type="checkbox" data-i="${i}" ${on?'checked':''} aria-label="${i+1}"></td><td>${i+1}</td><td>${d.toLocaleDateString(L.loc,{day:'numeric',month:'short'})}</td><td class="r">${money(v)}</td><td class="r">${money(run)}</td></tr>`}).join('');

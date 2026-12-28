@@ -19,14 +19,16 @@
 <meta name="theme-color" content="#0f172a">
 </head>
 <body>
+<a class="skip" href="#/" onclick="event.preventDefault();document.getElementById('view').focus()">Zum Inhalt springen</a>
 <div id="shell">
   <aside id="side">
     <div id="brand"><span id="brandName">NEXUS</span><small id="brandSub">One platform.</small></div>
-    <nav id="menu"></nav>
+    <nav id="menu" aria-label="Hauptmenü"></nav>
+    <a id="helpLink" href="../help/index.html" target="_blank" rel="noopener" hidden>Hilfe-Center ↗</a>
   </aside>
   <main id="main">
     <header id="top">
-      <button id="burger" class="btn sm" aria-label="Menü">☰</button>
+      <button id="burger" class="btn sm" aria-label="Menü" aria-expanded="false" aria-controls="side">☰</button>
       <h1 id="viewTitle">Dashboard</h1>
       <div class="spacer"></div>
       <input id="search" placeholder="Suchen …" aria-label="Suchen">
@@ -34,11 +36,11 @@
       <button id="installBtn" class="btn sm primary" hidden>App installieren</button>
       <span id="who"></span>
     </header>
-    <section id="view"></section>
+    <section id="view" tabindex="-1"></section>
   </main>
 </div>
 <div id="modal" hidden><div id="modalBox"></div></div>
-<div id="toast" hidden></div>
+<div id="toast" role="status" hidden></div>
 <script src="i18n-en.js"></script>
 <script src="i18n.js"></script>
 <script src="bank.js"></script>

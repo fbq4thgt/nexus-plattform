@@ -54,13 +54,13 @@
 <script>
 const K='nexus.tool.expenses',$=id=>document.getElementById(id),eur=v=>v.toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let L=JSON.parse(localStorage.getItem(K)||'[]');const f=$('f');{const d=new Date();f.date.value=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);}
+let L=[];try{L=JSON.parse(localStorage.getItem(K)||'[]').map(x=>({...x,id:String(x.id),date:String(x.date),amount:Number(x.amount)||0}))}catch(e){}const f=$('f');{const d=new Date();f.date.value=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);}
 const save=()=>localStorage.setItem(K,JSON.stringify(L));
 function draw(){const mo=new Date().toISOString().slice(0,7);const m=L.filter(x=>x.date.startsWith(mo));const sum=m.reduce((a,x)=>a+x.amount,0);
  const by={};m.forEach(x=>by[x.cat]=(by[x.cat]||0)+x.amount);const top=Object.entries(by).sort((a,b)=>b[1]-a[1]);
  $('cards').innerHTML=[['Diesen Monat',eur(sum)],['Einträge',m.length],['Größte Kategorie',top[0]?top[0][0]:'–']].map(([k,v])=>`<div class="tile t-blue"><span class="xs">${k.toUpperCase()}</span><span class="titlexl">${esc(v)}</span></div>`).join('');
  $('bars').innerHTML=top.map(([k,v])=>`<div class="small">${esc(k)} – ${eur(v)} (${(v/sum*100).toFixed(0)} %)</div><div style="height:8px;background:var(--blue-s);border-radius:4px;width:${v/top[0][1]*100}%;margin-bottom:6px"></div>`).join('');
- $('list').innerHTML=L.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<tr><td>${new Date(x.date).toLocaleDateString('de-DE')}</td><td>${esc(x.cat)}</td><td>${esc(x.note)}</td><td>${eur(x.amount)}</td><td><button class="btn" data-del="${x.id}">×</button></td></tr>`).join('');}
+ $('list').innerHTML=L.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<tr><td>${new Date(x.date).toLocaleDateString('de-DE')}</td><td>${esc(x.cat)}</td><td>${esc(x.note)}</td><td>${eur(x.amount)}</td><td><button class="btn" data-del="${esc(x.id)}">×</button></td></tr>`).join('');}
 f.onsubmit=e=>{e.preventDefault();L.push({id:Date.now()+'',date:f.date.value,amount:Number(f.amount.value),cat:f.cat.value,note:f.note.value});save();f.amount.value='';f.note.value='';draw();};
 $('list').onclick=e=>{const id=e.target.dataset.del;if(id){L=L.filter(x=>x.id!==id);save();draw();}};
 $('clear').onclick=()=>{if(confirm('Alle Einträge löschen?')){L=[];save();draw();}};

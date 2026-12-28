@@ -63,8 +63,9 @@ const $=id=>document.getElementById(id),B=window.NXBank,esc=v=>String(v??'').rep
 const eur=v=>(Number(v)||0).toLocaleString('de-DE',{style:'currency',currency:'EUR'}),fd=s=>s?new Date(s+'T00:00:00').toLocaleDateString('de-DE'):'';
 const tile=(k,v,c='t-blue')=>`<div class="tile ${c}"><span class="xs">${k.toUpperCase()}</span><span class="titlexl">${v}</span></div>`;
 // CSV-Text → Ergebnis; auch für Tests (window.run).
-function run(text){const rows=B.parseCSV(text),hi=B.findHeader(rows),map=B.detectCols(rows[hi]||[]);if(map.date<0||map.amount<0)return null;map.us=B.usDates(rows.slice(hi+1),map.date);
- const tx=rows.slice(hi+1).map(r=>B.rowToTx(r,map)).filter(Boolean);return {tx,rec:B.recurring(tx),hints:B.hints(tx)};}
+// setup(): Kopfzeile oder Spalten nach Inhalt, getrennte Debit/Credit-Spalten, Datumslesart und Kreditkarten-Vorzeichen.
+function run(text){const st=B.setup(B.parseCSV(text)),map=st.map;if(map.date<0||(map.amount<0&&map.out<0&&map.in<0))return null;
+ const tx=st.body.map(r=>B.rowToTx(r,map)).filter(Boolean);return {tx,rec:B.recurring(tx),hints:B.hints(tx)};}
 window.run=run;
 function show(res){const h=$('hint');
  if(!res){$('tiles').innerHTML='';$('out').innerHTML='';h.hidden=false;h.textContent='In der Datei wurden keine Spalten für Datum und Betrag gefunden. Ist es der CSV-Export der Umsätze (nicht PDF)?';return}
@@ -74,7 +75,8 @@ function show(res){const h=$('hint');
  const H=res.hints;
  $('out').innerHTML=(res.rec.length?`<table style="margin-top:12px"><thead><tr><th>Empfänger</th><th>Betrag</th><th>Zahlweise</th><th>pro Jahr</th><th>Zahlungen</th><th>nächste etwa</th></tr></thead><tbody>${res.rec.map(r=>`<tr><td>${esc(r.name)}<br><a class="small" href="kuendigung.html?anbieter=${encodeURIComponent(r.name)}">Kündigen →</a></td><td>${eur(r.cost)}${r.hike?`<br><span class="small">${r.hike.to>r.hike.from?'Preis erhöht':'Preis gesenkt'}: ${eur(r.hike.from)} → ${eur(r.hike.to)}</span>`:''}</td><td>${r.interval}</td><td>${eur(B.yearCost(r))}</td><td>${r.n}×</td><td>${fd(r.next)}</td></tr>`).join('')}</tbody></table>`:'')
   +(H.agg.length?`<p class="small" style="margin-top:14px"><b>Genauer prüfen – Sammel-Empfänger:</b> Dahinter können mehrere Abos stecken. Schau im jeweiligen Konto nach.</p><ul>${H.agg.map(a=>`<li>${esc(a.name)}: ${a.n} Abbuchungen, zusammen ${eur(a.sum)}</li>`).join('')}</ul>`:'')
-  +(H.yearly.length?`<p class="small" style="margin-top:14px"><b>Mögliche Jahresverlängerung:</b> einzelne größere Zahlung – kommt sie jedes Jahr?</p><ul>${H.yearly.map(v=>`<li>${esc(v.name)}: ${eur(v.cost)} am ${fd(v.date)} · nächste etwa ${fd(v.renew)}</li>`).join('')}</ul>`:'');}
+  +(H.yearly.length?`<p class="small" style="margin-top:14px"><b>Mögliche Jahresverlängerung:</b> einzelne größere Zahlung – kommt sie jedes Jahr?</p><ul>${H.yearly.map(v=>`<li>${esc(v.name)}: ${eur(v.cost)} am ${fd(v.date)} · nächste etwa ${fd(v.renew)}</li>`).join('')}</ul>`:'')
+  +`<p class="small" id="appHint" style="margin-top:14px">Die NEXUS-App erinnert dich zusätzlich vor Verlängerungen und Kündigungsfristen: <a href="../app/index.html#/tx">dieselbe Datei dort importieren</a> – kostenlos, ohne Konto, die Daten bleiben in deinem Browser.</p>`;}
 $('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const buf=await f.arrayBuffer();let t=new TextDecoder('utf-8').decode(buf);if(t.includes('\uFFFD'))t=new TextDecoder('windows-1252').decode(buf);show(run(t));});
 // Beispiel: ausgedachte Umsätze der letzten Monate.
 $('demo').addEventListener('click',()=>{const d=new Date(),day=(m,x)=>{const t=new Date(d.getFullYear(),d.getMonth()-m,x);return t.toLocaleDateString('de-DE')};const L=['Buchungstag;Empfänger;Verwendungszweck;Betrag'],add=(m,x,rest)=>{if(new Date(d.getFullYear(),d.getMonth()-m,x)<=d)L.push(day(m,x)+';'+rest)};

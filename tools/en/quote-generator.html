@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Free Estimate &amp; Quote Generator: PDF, no sign-up</title>
+<meta name="description" content="Free estimate and quote generator for freelancers and contractors: line items, tax, validity date, signature line. Print or save as PDF. No account.">
+<!--og-->
+<link rel="canonical" href="https://fbq4thgt.github.io/nexus-plattform/tools/en/quote-generator.html">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://fbq4thgt.github.io/nexus-plattform/tools/en/quote-generator.html">
+<meta property="og:title" content="Free Estimate &amp; Quote Generator: PDF, no sign-up">
+<meta property="og:description" content="Free estimate and quote generator for freelancers and contractors: line items, tax, validity date, signature line. Print or save as PDF. No account.">
+<meta property="og:image" content="https://fbq4thgt.github.io/nexus-plattform/assets/og/en-quote-generator.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Free estimate and quote generator","url":"https://fbq4thgt.github.io/nexus-plattform/tools/en/quote-generator.html","description":"Free estimate and quote generator for freelancers and contractors: line items, tax, validity date, signature line. Print or save as PDF. No account.","applicationCategory":"UtilitiesApplication","operatingSystem":"Any (browser)","inLanguage":"en","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+<!--/og-->
+<link rel="stylesheet" href="../../assets/nexus.css">
+<style>
+#inv{background:#fff;color:#111;border-radius:12px;padding:32px;margin-top:16px}
+#inv table{width:100%;border-collapse:collapse}#inv th,#inv td{border-bottom:1px solid #ddd;padding:6px 4px;text-align:left}#inv td.r,#inv th.r{text-align:right}
+.items input{min-width:0}.items .row{display:grid;grid-template-columns:3fr 1fr 1fr auto;gap:6px;margin-bottom:6px}
+@media print{body *{visibility:hidden}#inv,#inv *{visibility:visible}#inv{position:absolute;left:0;top:0;width:100%;margin:0;border-radius:0}}
+</style>
+<style id="mtcss">.mts{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}.mt{display:block;border:1px solid var(--border);border-radius:12px;padding:12px 14px;text-decoration:none;color:inherit}.mt:hover{border-color:currentColor}.mt b{display:block}.mt span{font-size:.85em;opacity:.75}@media print{.mts,#mth{display:none}}</style>
+<link rel="icon" href="../../app/icon.svg" type="image/svg+xml">
+</head>
+<body>
+<div class="nav"><div class="in"><b><a href="../../en.html" style="color:inherit;text-decoration:none">NEXUS</a></b><a href="subscription-finder.html">Subscription finder</a><a href="cancellation-letter.html">Cancellation letter</a><a href="invoice-generator.html">Invoice generator</a><a href="payment-reminder.html">Payment reminder</a><a href="profit-margin-calculator.html">Profit margin</a><a href="subscription-cost-calculator.html">Subscriptions</a><a href="freelance-rate-calculator.html">Freelance rate</a><a href="eu261-compensation-calculator.html">EU261 compensation</a><span class="spacer"></span><a href="../../index.html" class="small">Deutsch</a><a class="btn primary" href="../../app/index.html">Open app</a></div></div>
+<div class="wrap">
+<span class="badge b-success">Free tool</span>
+<h1 style="margin-top:.4em">Free estimate and quote generator</h1>
+<p>Fill in the fields, check the preview and click <b>Print / save as PDF</b> to send your client an estimate or quote. Nothing is uploaded; your details are remembered in this browser only, so the next quote is quicker.</p>
+<div class="box bordered">
+  <div class="grid g3">
+    <label>Your name / business<input id="from" value="Alex Smith Design"></label>
+    <label>Your address<input id="fromAddr" value="1 Example Street, London"></label>
+    <label>Your email<input id="fromMail" value="hello@example.com"></label>
+    <label>Client<input id="to" value="Client Ltd"></label>
+    <label>Client address<input id="toAddr" value="22 Client Road, Manchester"></label>
+    <label>Document<select id="kind"><option>Estimate</option><option>Quote</option></select></label>
+    <label>Number<input id="no" value="EST-001"></label>
+    <label>Date<input id="date" type="date"></label>
+    <label>Valid for (days)<input id="terms" type="number" value="30"></label>
+    <label>Currency<select id="cur"><option selected>USD</option><option>EUR</option><option>GBP</option><option>CAD</option><option>AUD</option></select></label>
+    <label>Tax rate (%)<input id="tax" type="number" step="any" value="0"></label>
+    <label>Tax label<input id="taxLbl" value="Sales tax"></label>
+    <label>Scope and terms<input id="pay" value="Materials and labour as listed. 30% deposit on acceptance."></label>
+  </div>
+  <h3>Line items</h3>
+  <div class="items" id="items"></div>
+  <button class="btn" id="add">+ Add line</button>
+  <button class="btn primary" id="print">Print / save as PDF</button>
+</div>
+<div id="inv"></div>
+<p class="small" style="margin-top:10px">An <b>estimate</b> is usually an approximation, a <b>quote</b> a fixed price; say which one you mean in your terms. Job done? Bill it with the <a href="invoice-generator.html">invoice generator</a>.</p>
+<!--rel--><p style="margin-top:24px"><b>Related tools:</b> <a href="invoice-generator.html">Invoice generator</a> · <a href="freelance-rate-calculator.html">Freelance rate</a> · <a href="profit-margin-calculator.html">Profit margin</a> · <a href="wave-alternative-no-account.html">Wave alternative</a></p><!--/rel-->
+<div class="box bordered" style="margin-top:24px"><span class="badge b-info">Quoting more than once?</span><p class="titlelg">NEXUS BUSINESS: customers, quotes and invoices in one place</p><p class="small" style="margin:0">Keep your clients, turn an accepted quote into an invoice in one click, see what is still unpaid and get a reminder when it is overdue. In your browser, no account: try it free for 7 days, then pay once from €49 (NEXUS Business).</p><a class="btn primary" href="../../app/index.html#/invoices">Open invoices in NEXUS</a></div>
+<div class="box bordered" style="margin-top:24px;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:220px"><b>Questions, ideas or found a bug?</b><br><span class="small">Join the NEXUS Discord: help with the calculators and the app, feature requests, updates. Free, no ads.</span></div><a class="btn primary" href="https://discord.gg/SpCWqRawbZ" rel="noopener" data-discord>Join the Discord</a></div>
+
+<!--more--><h2 style="margin-top:32px">More free tools</h2><div class="mts"><a class="mt" href="52-week-money-challenge.html"><b>52-week challenge</b><span>tick-off savings tracker</span></a><a class="mt" href="habit-cost-calculator.html"><b>What does my coffee cost?</b><span>habits per year</span></a><a class="mt" href="life-in-weeks.html"><b>Life in weeks</b><span>4,680 boxes, one per week</span></a><a class="mt" href="subscription-finder.html"><b>Subscription finder</b><span>forgotten subscriptions</span></a><a class="mt" href="cancellation-letter.html"><b>Cancellation letter</b><span>ready in a minute</span></a><a class="mt" href="invoice-generator.html"><b>Invoice generator</b><span>print or save as PDF</span></a><a class="mt" href="payment-reminder.html"><b>Payment reminder</b><span>friendly to final notice</span></a><a class="mt" href="eu261-compensation-calculator.html"><b>EU261 compensation</b><span>up to €600 for delays</span></a><a class="mt" href="freelance-rate-calculator.html"><b>Freelance rate</b><span>what to charge</span></a><a class="mt" href="profit-margin-calculator.html"><b>Profit margin</b><span>price, margin, markup</span></a><a class="mt" href="subscription-cost-calculator.html"><b>Subscription cost</b><span>what they add up to</span></a><a class="mt" href="subscription-price-increase-calculator.html"><b>Price increase</b><span>what a price rise costs</span></a><a class="mt" href="track-subscriptions-without-bank-login.html"><b>No bank login</b><span>track subscriptions</span></a><a class="mt" href="late-fee-calculator.html"><b>Late fee</b><span>overdue invoices</span></a><a class="mt" href="rent-receipt-generator.html"><b>Rent receipt</b><span>for landlords</span></a><a class="mt" href="invoice-aging-report.html"><b>Invoice aging</b><span>who owes you, how long</span></a><a class="mt" href="pet-vaccination-record.html"><b>Pet vaccine record</b><span>printable, with due dates</span></a></div><!--/more-->
+<p class="caption" style="margin-top:20px">Everything is calculated in your browser. Check your local contract, licensing and tax rules; this is not legal or tax advice.</p>
+</div>
+<script>
+const $=id=>document.getElementById(id),n=v=>Number(String(v).replace(',','.'))||0,esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const KEEP=['from','fromAddr','fromMail','kind','cur','tax','taxLbl','pay','terms'];
+function totals(items,tax){const net=items.reduce((a,i)=>a+n(i.q)*n(i.p),0),t=Math.round(net*n(tax))/100;return{net,tax:t,total:net+t}}
+window.totals=totals;
+let items=[{d:'Labour (hours)',q:16,p:65},{d:'Materials',q:1,p:420}];
+function drawItems(){$('items').innerHTML=items.map((i,k)=>`<div class="row"><input data-k="${k}" data-f="d" value="${esc(i.d)}" placeholder="Description"><input data-k="${k}" data-f="q" type="number" step="any" value="${i.q}" placeholder="Qty"><input data-k="${k}" data-f="p" type="number" step="any" value="${i.p}" placeholder="Unit price"><button class="btn sm" data-del="${k}" aria-label="Remove line">×</button></div>`).join('');
+ document.querySelectorAll('[data-f]').forEach(e=>e.oninput=()=>{items[e.dataset.k][e.dataset.f]=e.value;draw()});document.querySelectorAll('[data-del]').forEach(e=>e.onclick=()=>{items.splice(+e.dataset.del,1);drawItems();draw()});}
+function draw(){const c=$('cur').value,m=v=>v.toLocaleString('en-US',{style:'currency',currency:c}),t=totals(items,$('tax').value),d=$('date').value,due=d?new Date(new Date(d).getTime()+n($('terms').value)*864e5).toISOString().slice(0,10):'';
+ $('inv').innerHTML=`<div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap"><div><h2 style="margin:0">${esc($('from').value)}</h2><div>${esc($('fromAddr').value)}</div><div>${esc($('fromMail').value)}</div></div><div style="text-align:right"><h2 style="margin:0">${$('kind').value.toUpperCase()}</h2><div>No. ${esc($('no').value)}</div><div>Date: ${d}</div><div>Valid until: ${due}</div></div></div>
+ <p style="margin-top:20px"><b>Prepared for</b><br>${esc($('to').value)}<br>${esc($('toAddr').value)}</p>
+ <table><thead><tr><th>Description</th><th class="r">Qty</th><th class="r">Unit price</th><th class="r">Amount</th></tr></thead><tbody>${items.map(i=>`<tr><td>${esc(i.d)}</td><td class="r">${n(i.q)}</td><td class="r">${m(n(i.p))}</td><td class="r">${m(n(i.q)*n(i.p))}</td></tr>`).join('')}</tbody>
+ <tfoot><tr><td colspan="3" class="r">Subtotal</td><td class="r">${m(t.net)}</td></tr><tr><td colspan="3" class="r">${esc($('taxLbl').value)} ${n($('tax').value)} %</td><td class="r">${m(t.tax)}</td></tr><tr><td colspan="3" class="r"><b>Total</b></td><td class="r" id="totalDue"><b>${m(t.total)}</b></td></tr></tfoot></table>
+ <p style="margin-top:20px">${esc($('pay').value)}</p><p>This ${$('kind').value.toLowerCase()} is valid until ${due}.</p><p style="margin-top:36px">Accepted by: ______________________ &nbsp; Date: ____________</p>`;
+ const keep={};KEEP.forEach(k=>keep[k]=$(k).value);localStorage.setItem('nexus.quotegen',JSON.stringify(keep));}
+{const L=(navigator.language||'').toLowerCase(),c=L.startsWith('en-us')?'USD':L.startsWith('en-ca')?'CAD':L.startsWith('en-au')?'AUD':L.startsWith('en-gb')?'GBP':L.startsWith('en-ie')||L.startsWith('de')?'EUR':null;if(c)document.getElementById('cur').value=c;}
+try{const k=JSON.parse(localStorage.getItem('nexus.quotegen'));if(k)KEEP.forEach(x=>{if(k[x]!=null)$(x).value=k[x]})}catch(e){}
+$('date').value=new Date().toISOString().slice(0,10);
+document.querySelectorAll('.box input,.box select').forEach(i=>i.addEventListener('input',draw));
+$('add').onclick=()=>{items.push({d:'',q:1,p:0});drawItems();draw()};$('print').onclick=()=>window.print();
+drawItems();draw();
+</script>
+</body>
+</html>
