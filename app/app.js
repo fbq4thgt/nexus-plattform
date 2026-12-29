@@ -36,7 +36,7 @@ const addonBuy = e => SHOP.single[e.id]?.url || buyUrl(SHOP.addons, e.n);
 // Pakete aus catalog/nexus_catalog.json (sync_catalog.py): Lizenzregel b:<id> schaltet genau inc frei. Nur Pakete mit status LIVE/RETIRED stehen hier; url nur bei LIVE.
 const BUNDLES = { 'bundle_household': { n: "Haushalts-Paket", inc: ["finance_ai", "claims", "estate", "travel"], p: '9,99 €', id: 'Hxd_R1-wUYO-vboh8z-D-g==', url: 'https://hektarson.gumroad.com/l/nexus-household-pack', ds: 'https://www.checkout-ds24.com/product/804175' }, 'bundle_freelancer': { n: "Freelancer-Paket", inc: ["invoice_auto", "opps", "revpilot", "finance_ai"], p: '19,99 €', id: 'USUCyDYRpDEQ9S9Zbtf9Uw==', url: 'https://hektarson.gumroad.com/l/nexus-freelancer-pack', ds: 'https://www.checkout-ds24.com/product/804177' }, 'bundle_trades': { n: "Handwerk- & Handel-Paket", inc: ["invoice_auto", "scheduler", "inv_intel", "supply", "tenders"], p: '29,99 €', id: '9ESW_yhM2mTETy8Ph66M-g==', url: 'https://hektarson.gumroad.com/l/nexus-trades-retail-pack', ds: 'https://www.checkout-ds24.com/product/804179' } }; // BUNDLES
 const TRIAL_DAYS = 7;
-const NX_BUILD = window.NX_BUILD = '177dd78'; // NX_BUILD: tools_src/deploy.py setzt hier die Build-ID (Commit), live_check.py vergleicht sie
+const NX_BUILD = window.NX_BUILD = 'f722071'; // NX_BUILD: tools_src/deploy.py setzt hier die Build-ID (Commit), live_check.py vergleicht sie
 const help = (page, label) => NX_LANG === 'en' ? ` <a href="../help/${page}.html" target="_blank" rel="noopener">${label}</a>` : ''; // englisches Hilfe-Center
 const SITE = 'https://fbq4thgt.github.io/nexus-plattform/'; // öffentliche Startseite zum Weiterempfehlen
 const EXT = [
@@ -167,7 +167,7 @@ let BROKEN = null, HOLD = false, PRE = null; // beschädigter Speicherstand (Roh
 let S = load(); CUR = S.settings.cur || 'EUR'; window.NXSYM = CURS[CUR];
 function blank() {
   const data = {}; Object.keys(M).forEach(k => data[k] = []); data.invoices = []; data.shifts = {}; data.inbox = [];
-  return { v: 1, data, custom: {}, ext: [], lic: [], trialAt: 0, user: { name: '', email: '' }, brand: { name: 'NEXUS', sub: 'One platform.', accent: '#7c9cff' }, rules: defaultRules(), agents: defaultAgents(), settings: { cur: US ? 'USD' : /^en-gb\b/i.test(navigator.language || '') ? 'GBP' : 'EUR', minMargin: 20, footer: false, apiKey: '', model: 'claude-haiku-5-5', budgets: {}, tenderKw: '', rev: { price: 49, start: 20, newPm: 8, churn: 3 } }, ref: uid().toUpperCase(), demo: false };
+  return { v: 1, data, custom: {}, ext: [], lic: [], trialAt: 0, user: { name: '', email: '' }, brand: { name: 'NEXUS', sub: 'One platform.', accent: '#7c9cff' }, rules: defaultRules(), agents: defaultAgents(), settings: { cur: US ? 'USD' : /^en-gb\b/i.test(navigator.language || '') ? 'GBP' : 'EUR', minMargin: 20, footer: false, apiKey: '', model: 'claude-haiku-5-5', budgets: {}, rentFin: true, revInv: true, tenderKw: '', rev: { price: 49, start: 20, newPm: 8, churn: 3 } }, ref: uid().toUpperCase(), demo: false };
 }
 function load() {
   prune(LS + '.corrupt.', 2);
@@ -312,6 +312,8 @@ function defaultRules() {
     { id: 'r11', trigger: 'claimDue', days: 7, on: true },
     { id: 'r12', trigger: 'estateRenew', days: 30, on: true },
     { id: 'r13', trigger: 'budgetOver', days: 0, on: true },
+    { id: 'r14', trigger: 'oppDue', days: 3, on: true },
+    { id: 'r15', trigger: 'skillDue', days: 14, on: true },
   ];
 }
 function defaultAgents() {
@@ -335,6 +337,8 @@ const TRIG = {
   claimDue: { n: 'Frist Reklamation / Erstattung', ext: 'claims', items: () => S.data.claims.filter(r => r.due && !['erstattet', 'abgelehnt'].includes(r.status)).map(r => ({ id: r.id + r.due, date: r.due, t: `Nachhaken: ${r.title} bei ${r.party || 'Gegenüber'} (${eur(r.amount)})` })) },
   estateRenew: { n: 'Verlängerung digitaler Wert', ext: 'estate', items: () => S.data.estate.filter(r => r.renew).map(r => ({ id: r.id + r.renew, date: r.renew, t: `Verlängern oder kündigen: ${r.name} (${eur(r.cost)}/Jahr)` })) },
   budgetOver: { n: 'Monatsbudget überschritten', items: () => budgetStatus().filter(b => b.over).map(b => ({ id: b.cat + today().slice(0, 7), date: today(), t: `Budget ${b.cat} überschritten: ${eur(b.spent)} von ${eur(b.budget)}` })) },
+  oppDue: { n: 'Nächster Schritt einer Chance', ext: 'opps', items: () => S.data.opps.filter(r => r.due).map(r => ({ id: r.id + r.due, date: r.due, t: `Chance nachfassen: ${r.title}` + (r.next ? ` – ${r.next}` : '') })) },
+  skillDue: { n: 'Lernziel-Termin', ext: 'skills', items: () => S.data.skills.filter(r => r.deadline && !skillPlan(r).done).map(r => ({ id: r.id + r.deadline, date: r.deadline, t: `Lernziel ${r.skill}: Stufe ${num(r.target)} erreichen` })) },
   rentOpen: { n: 'Miete offen', ext: 'realestate', items: () => S.data.properties.map(r => [r, rentState(r)]).filter(([, st]) => st.overdue > 0).map(([r, st]) => ({ id: r.id + st.paidUntil, date: today(), t: `Miete offen: ${r.tenant} (${r.object}) – ${st.overdue} Monat(e)` })) },
 };
 
@@ -395,10 +399,14 @@ function tenderFit(r) {
   const txt = ((r.title || '') + ' ' + (r.text || '')).toLowerCase(); const hits = kw.filter(k => txt.includes(k));
   return { hits, pct: kw.length ? Math.round(hits.length / kw.length * 100) : 0 };
 }
+// Bestellmenge bis Zielbestand (ohne Ziel: doppelter Meldebestand) – eine Formel für SupplyRadar, Inventory Intelligence und Bestelltext
+const orderQty = r => Math.max(0, (num(r.target) || num(r.reorder) * 2) - num(r.qty));
+// Angebote aus „Lieferantenpreise“ für einen Lagerartikel, günstigstes zuerst; höhere Mindestmenge als die Bestellmenge zählt nicht
+const offersFor = (r, qty) => S.data.supplierPrices.filter(o => o.article === r.name && num(o.minQty || 1) <= qty).sort((a, b) => num(a.price) - num(b.price));
 function supplyPlan() {
   return S.data.stock.map(r => {
-    const qty = Math.max(0, (num(r.target) || num(r.reorder) * 2) - num(r.qty)) || num(r.target) || 1;
-    const offers = S.data.supplierPrices.filter(o => o.article === r.name && num(o.minQty || 1) <= qty).sort((a, b) => num(a.price) - num(b.price));
+    const qty = orderQty(r) || num(r.target) || 1;
+    const offers = offersFor(r, qty);
     const best = offers[0]; const save = best ? (num(r.unitCost) - num(best.price)) * qty : 0;
     return { r, qty, offers, best, save };
   }).filter(x => x.offers.length);
@@ -408,6 +416,16 @@ function revenuePlan(p, months = 12) {
   const churn = Math.min(100, Math.max(0, num(p.churn))); // Quote außerhalb 0–100 % ergäbe negative Kunden
   for (let m = 1; m <= months; m++) { c = Math.max(0, c * (1 - churn / 100) + num(p.newPm)); const mrr = c * num(p.price); cum += mrr; rows.push({ m, c, mrr, cum }); }
   return rows;
+}
+// RevenuePilot ← Rechnungen: Ist-Werte der letzten 3 vollen Monate (Rechnungen ohne stornierte, netto, nach Rechnungsdatum); null = keine Daten → Handeingabe
+function invRevenue() {
+  if (!bizFor('invoices')) return null;
+  const d = new Date(), ms = [1, 2, 3].map(k => iso(new Date(d.getFullYear(), d.getMonth() - k, 1)).slice(0, 7));
+  const inv = S.data.invoices.filter(i => i.type === 'Rechnung' && i.status !== 'storniert' && i.date && Array.isArray(i.items)), first = {};
+  inv.forEach(i => { if (!first[i.customer] || i.date < first[i.customer]) first[i.customer] = i.date; });
+  let n = 0, net = 0, cm = 0, nw = 0;
+  for (const m of ms) { const r = inv.filter(i => i.date.startsWith(m)); n += r.length; net += r.reduce((a, i) => a + invTotal(i).net, 0); cm += new Set(r.map(i => i.customer)).size; nw += Object.values(first).filter(x => x.startsWith(m)).length; }
+  return n ? { n, net: net / 3, price: Math.round(net / cm * 100) / 100, start: Math.round(cm / 3), newPm: Math.round(nw / 3 * 10) / 10 } : null;
 }
 function budgetStatus(mo = today().slice(0, 7)) {
   const spent = {}; S.data.tx.filter(r => (r.date || '').startsWith(mo) && r.kind !== 'Einnahme').forEach(r => spent[r.cat || 'Sonstiges'] = (spent[r.cat || 'Sonstiges'] || 0) + num(r.amount));
@@ -518,7 +536,7 @@ function listView(mod) {
     extra = `<div class="cards"><div class="card"><div class="k">Fixkosten pro Jahr</div><div class="v">${eur(y)}</div><div class="s">${eur(y / 12)} pro Monat</div></div><div class="card"><div class="k">Fristen in 60 Tagen</div><div class="v">${S.data.contracts.filter(r => { if (r.cancelled) return false; const d = daysUntil(contractDates(r).deadline); return d !== null && d <= 60; }).length}</div></div>${sub.length ? `<div class="card"><div class="k">Abos aus dem Kontoauszug</div><div class="v">${eur(ry)}</div><div class="s">pro Jahr · ${sub.length} <span>noch nicht eingetragen</span></div></div>` : ''}${saved ? `<div class="card"><div class="k">Gekündigt: gespart pro Jahr</div><div class="v">${eur(saved)}</div></div>` : ''}</div>
     ${w.length ? `<div class="panel" id="cwatch"><h3>Abbuchungen prüfen</h3><ul>${w.map(x => x.kind === 'zombie' ? `<li><b>${esc(x.name)}</b>: <span class="pill p-red">nach der Kündigung abgebucht</span> ${x.n}× · ${eur(x.amount)} · ${fmtD(x.date)} – <span>Geld zurückfordern und beim Anbieter widersprechen.</span></li>` : `<li><b>${esc(x.name)}</b>: <span class="pill ${x.to > x.from ? 'p-red' : 'p-green'}">${x.to > x.from ? 'Preis erhöht' : 'Preis gesenkt'}: ${eur(x.from)} → ${eur(x.to)}</span> <span class="muted small">${fmtD(x.date)}</span> <button class="btn sm" data-drift="${x.id}">Betrag übernehmen</button></li>`).join('')}</ul></div>` : ''}
     <div class="toolbar"><button class="btn" id="fromText">Vertrag aus Text erkennen</button></div>${sub.length ? `<div class="panel"><h3>Wiederkehrende Zahlungen erkannt</h3><p class="muted small">Aus deinen Umsätzen: gleiche Empfänger, ähnlicher Betrag, regelmäßiger Abstand. Noch nicht als Vertrag eingetragen.</p><table><thead><tr><th>Empfänger</th><th>Betrag</th><th>Zahlweise</th><th>pro Jahr</th><th>Nächste Abbuchung</th><th>Zahlungen</th><th></th></tr></thead><tbody>${rec.map((r, i) => r.fixed ? '' : `<tr><td data-l="Empfänger">${esc(r.name)}</td><td data-l="Betrag">${eur(r.cost)}${r.hike ? `<br><span class="pill ${r.hike.to > r.hike.from ? 'p-red' : 'p-green'}">${r.hike.to > r.hike.from ? 'Preis erhöht' : 'Preis gesenkt'}: ${eur(r.hike.from)} → ${eur(r.hike.to)}</span>` : ''}</td><td data-l="Zahlweise">${r.interval}</td><td data-l="pro Jahr"><b>${eur(yearCost(r))}</b></td><td data-l="Nächste Abbuchung">${fmtD(r.next)} ${dueP(r.next)}<br><span class="muted small">vorher kündigen</span></td><td data-l="Zahlungen">${r.n}× · zuletzt ${fmtD(r.last)}</td><td><button class="btn sm primary" data-recadd="${i}">Als Vertrag anlegen</button></td></tr>`).join('')}</tbody></table></div>` : ''}${rec.length > sub.length ? `<div class="panel" id="fixedRec"><h3>Feste Kosten erkannt</h3><p class="muted small">Miete, Kredit- und Darlehensraten: wiederkehrend, aber kein kündbares Abo. Als Vertrag eintragen, damit sie in den Fixkosten zählen.</p><table><tbody>${rec.map((r, i) => r.fixed ? `<tr><td data-l="Empfänger">${esc(r.name)}</td><td data-l="Betrag">${eur(r.cost)} ${r.interval}</td><td data-l="pro Jahr">${eur(yearCost(r))}</td><td data-l=""><button class="btn sm" data-recadd="${i}">Als Vertrag anlegen</button></td></tr>` : '').join('')}</tbody></table></div>` : ''}${(() => { const h = txHints(); return h.agg.length || h.yearly.length ? `<div class="panel"><h3>Genauer prüfen</h3>${h.agg.length ? `<p class="muted small">Sammel-Empfänger: Hinter PayPal, Apple, Google Play und Co. können mehrere Abos stecken. Schau im jeweiligen Konto nach, was dort läuft.</p><ul>${h.agg.map(a => `<li><b>${esc(a.name)}</b>: ${a.n} Abbuchungen, zusammen ${eur(a.sum)}</li>`).join('')}</ul>` : ''}${h.yearly.length ? `<p class="muted small">Einzelne größere Zahlung – verlängert sich das jährlich? Für Jahresabos reicht ein Jahr Kontoauszug oft nicht.</p><ul>${h.yearly.map(y => `<li><b>${esc(y.name)}</b>: ${eur(y.cost)} am ${fmtD(y.date)} · mögliche Verlängerung um ${fmtD(y.renew)}</li>`).join('')}</ul>` : ''}</div>` : ''; })()}`; }
-  if (mod === 'tx') { const mo = today().slice(0, 7); const m = S.data.tx.filter(r => (r.date || '').startsWith(mo)); const out = m.filter(r => r.kind !== 'Einnahme').reduce((a, r) => a + num(r.amount), 0), inc = m.filter(r => r.kind === 'Einnahme').reduce((a, r) => a + num(r.amount), 0); extra = `<div class="toolbar"><button class="btn" id="csvImp">Kontoauszug importieren (CSV)</button></div><div class="cards"><div class="card"><div class="k">Einnahmen ${mo}</div><div class="v">${eur(inc)}</div></div><div class="card"><div class="k">Ausgaben ${mo}</div><div class="v">${eur(out)}</div></div><div class="card"><div class="k">Saldo</div><div class="v">${eur(inc - out)}</div></div></div>${budgetPanel()}${cashChart()}`; }
+  if (mod === 'tx') { const mo = today().slice(0, 7); const m = finTx().filter(r => (r.date || '').startsWith(mo)); const out = m.filter(r => r.kind !== 'Einnahme').reduce((a, r) => a + num(r.amount), 0), inc = m.filter(r => r.kind === 'Einnahme').reduce((a, r) => a + num(r.amount), 0); extra = `<div class="toolbar"><button class="btn" id="csvImp">Kontoauszug importieren (CSV)</button></div><div class="cards"><div class="card"><div class="k">Einnahmen ${mo}</div><div class="v">${eur(inc)}</div></div><div class="card"><div class="k">Ausgaben ${mo}</div><div class="v">${eur(out)}</div></div><div class="card"><div class="k">Saldo</div><div class="v">${eur(inc - out)}</div></div></div>${rentNote()}${budgetPanel()}${cashChart()}`; }
   if (mod === 'properties') { const ys = [...new Set([today().slice(0, 4), ...[...S.data.rentpay, ...S.data.propcost].map(r => (r.date || '').slice(0, 4)).filter(Boolean)])].sort().reverse(), y = V.propYear || ys[0], rows = propYear(y), tot = k => rows.reduce((a, r) => a + r[k], 0);
     extra = `<div class="panel"><h3>Jahresübersicht je Objekt</h3><div class="toolbar"><select id="pyear" style="width:auto">${ys.map(x => `<option ${x === y ? 'selected' : ''}>${x}</option>`).join('')}</select><button class="btn" id="pyCsv">Als CSV exportieren</button><a class="btn" href="#/rentpay">Mieteingänge</a><a class="btn" href="#/propcost">Ausgaben je Objekt</a></div>
     <table><thead><tr><th>Objekt</th><th>Mieteinnahmen</th><th>Ausgaben</th><th>Ergebnis</th></tr></thead><tbody>${rows.map(r => `<tr><td data-l="Objekt">${esc(r.object)}</td><td data-l="Mieteinnahmen">${eur(r.inc)}</td><td data-l="Ausgaben">${eur(r.exp)}${Object.keys(r.cost).length ? `<br><span class="muted small">${Object.entries(r.cost).map(([c, v]) => `<span>${esc(c)}</span> ${eur(v)}`).join(' · ')}</span>` : ''}</td><td data-l="Ergebnis"><b>${eur(r.net)}</b></td></tr>`).join('')}<tr><td><b>Summe</b></td><td><b>${eur(tot('inc'))}</b></td><td><b>${eur(tot('exp'))}</b></td><td><b>${eur(tot('net'))}</b></td></tr></tbody></table>
@@ -567,10 +585,28 @@ function csvImportRows(mod, text) {
 // =,+,-,@,Tab,CR am Zellanfang wertet Excel als Formel → mit ' entschärfen; echte Zahlen bleiben Zahlen
 const csvCell = v => { v = v == null ? '' : String(v); if (/^[=+\-@\t\r]/.test(v) && !/^[+-]?\d+([.,]\d+)*$/.test(v)) v = "'" + v; return /[;"\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
 function csvExport(mod) { const f = modDef(mod).f, ks = Object.keys(f); return '\uFEFF' + [ks.map(k => csvCell(f[k][0])).join(';'), ...S.data[mod].map(r => ks.map(k => csvCell(r[k])).join(';'))].join('\r\n'); }
+// Real Estate → Finanzen: Mieteingänge zählen als Einnahme (nur gerechnet, nicht in tx gespeichert; abschaltbar über settings.rentFin).
+// Schon von Hand oder per CSV erfasste Miete (Einnahme, gleicher Betrag, höchstens 7 Tage Abstand) zählt nicht doppelt.
+function rentFin() {
+  const all = [], dup = []; if (!has('realestate')) return { on: false, add: all, all, dup };
+  const used = new Set(), inc = S.data.tx.filter(t => t.kind === 'Einnahme');
+  for (const r of S.data.rentpay) {
+    const date = r.date || (r.month ? r.month + '-01' : ''), amt = num(r.amount); if (!date || !(amt > 0)) continue;
+    const m = inc.find(t => !used.has(t) && Math.abs(num(t.amount) - amt) < 0.005 && Math.abs(parseD(t.date || '') - parseD(date)) <= 7 * 864e5);
+    if (m) { used.add(m); dup.push(r); } else all.push({ id: 'rent:' + r.id, date, desc: `Miete ${r.tenant || ''} (${r.property || ''})`, amount: amt, kind: 'Einnahme', cat: 'Sonstiges' });
+  }
+  const on = S.settings.rentFin !== false; return { on, add: on ? all : [], all, dup };
+}
+const finTx = () => [...S.data.tx, ...rentFin().add];
+function rentNote() {
+  if (!has('realestate') || !S.data.rentpay.length) return '';
+  const f = rentFin();
+  return `<div class="panel small" id="rentFinBox"><label><input type="checkbox" id="rentFin"${f.on ? ' checked' : ''}> <span>Mieteingänge aus „Immobilien“ als Einnahme mitzählen</span></label><div class="muted"><span>Mieteingänge</span>: ${f.all.length} · ${eur(f.all.reduce((a, x) => a + x.amount, 0))}${f.dup.length ? ` · <span>schon als Einnahme erfasst, nicht doppelt gezählt</span>: ${f.dup.length}` : ''} · <a href="#/rentpay">Mieteingänge</a></div></div>`;
+}
 function monthTotals(n = 6) {
   const d = new Date(today()), ms = [];
   for (let i = n - 1; i >= 0; i--) { const x = new Date(d.getFullYear(), d.getMonth() - i, 1); ms.push(x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0')); }
-  return ms.map(m => { const r = S.data.tx.filter(t => (t.date || '').startsWith(m)); return { m, inc: r.filter(t => t.kind === 'Einnahme').reduce((a, t) => a + num(t.amount), 0), out: r.filter(t => t.kind !== 'Einnahme').reduce((a, t) => a + num(t.amount), 0) }; });
+  const tx = finTx(); return ms.map(m => { const r = tx.filter(t => (t.date || '').startsWith(m)); return { m, inc: r.filter(t => t.kind === 'Einnahme').reduce((a, t) => a + num(t.amount), 0), out: r.filter(t => t.kind !== 'Einnahme').reduce((a, t) => a + num(t.amount), 0) }; });
 }
 // Gruppierte Balken, Slots 1/2 der validierten Dark-Palette (blau/orange), Legende + Tabelle als Textalternative.
 function cashChart() {
@@ -651,7 +687,8 @@ V.forecast = () => {
   const pCat = {}; S.data.tx.filter(r => (r.date || '').startsWith(prev) && r.kind !== 'Einnahme').forEach(r => pCat[r.cat || 'Sonstiges'] = (pCat[r.cat || 'Sonstiges'] || 0) + num(r.amount));
   const total = Object.values(byCat).reduce((a, b) => a + b, 0);
   const proj = total / day * dim; const max = Math.max(1, ...Object.values(byCat), ...Object.values(pCat));
-  return `${!total && !Object.keys(pCat).length ? intro('finance_ai') + '<div class="toolbar"><a class="btn primary" href="#/tx">Finanzen</a></div>' : ''}<div class="cards"><div class="card"><div class="k">Bisher ${mo}</div><div class="v">${eur(total)}</div><div class="s">Tag ${day} von ${dim}</div></div><div class="card"><div class="k">Prognose Monatsende</div><div class="v">${eur(proj)}</div><div class="s">bei gleichem Tempo</div></div><div class="card"><div class="k">Vormonat</div><div class="v">${eur(Object.values(pCat).reduce((a, b) => a + b, 0))}</div></div></div>
+  const inc = finTx().filter(r => (r.date || '').startsWith(mo) && r.kind === 'Einnahme').reduce((a, r) => a + num(r.amount), 0);
+  return `${!total && !Object.keys(pCat).length ? intro('finance_ai') + '<div class="toolbar"><a class="btn primary" href="#/tx">Finanzen</a></div>' : ''}<div class="cards"><div class="card"><div class="k">Bisher ${mo}</div><div class="v">${eur(total)}</div><div class="s">Tag ${day} von ${dim}</div></div><div class="card"><div class="k">Prognose Monatsende</div><div class="v">${eur(proj)}</div><div class="s">bei gleichem Tempo</div></div><div class="card"><div class="k">Vormonat</div><div class="v">${eur(Object.values(pCat).reduce((a, b) => a + b, 0))}</div></div><div class="card"><div class="k">Einnahmen ${mo}</div><div class="v">${eur(inc)}</div><div class="s"><span>Saldo zum Monatsende</span> ${eur(inc - proj)}</div></div></div>${rentNote()}
   <div class="panel"><h3>Kategorien: dieser Monat gegenüber Vormonat</h3>${[...new Set([...Object.keys(byCat), ...Object.keys(pCat)])].map(c => `<div style="margin:8px 0"><div class="small">${esc(c)} <span class="muted">${eur(byCat[c] || 0)} · <span>Vormonat</span> ${eur(pCat[c] || 0)}</span></div><div style="background:var(--accent,#7c9cff);height:8px;border-radius:4px;width:${(byCat[c] || 0) / max * 100}%"></div><div style="background:#3a4256;height:4px;border-radius:4px;margin-top:2px;width:${(pCat[c] || 0) / max * 100}%"></div></div>`).join('') || '<p class="muted">Noch keine Ausgaben in diesem oder dem letzten Monat.</p>'}</div>`;
 };
 V.invoices = () => {
@@ -825,10 +862,11 @@ V.shifts = () => {
 function mondayOf(s) { const d = parseD(s); const w = (d.getDay() + 6) % 7; d.setDate(d.getDate() - w); return iso(d); }
 V.reorder = () => {
   if (!has('inv_intel')) return lockedView('inv_intel');
-  const low = S.data.stock.filter(r => num(r.qty) <= num(r.reorder)).map(r => { const q = Math.max(0, (num(r.target) || num(r.reorder) * 2) - num(r.qty)); return { ...r, q, val: q * num(r.unitCost) }; });
+  const low = S.data.stock.filter(r => num(r.qty) <= num(r.reorder)).map(r => { const q = orderQty(r); return { ...r, q, val: q * num(r.unitCost), best: has('supply') ? offersFor(r, q)[0] : null }; });
   const bySup = {}; low.forEach(r => (bySup[r.supplier || 'ohne Lieferant'] ||= []).push(r));
+  const sup = low.some(r => r.best); // Spalte nur mit SupplyRadar-Lizenz und passenden Lieferantenpreisen
   return `<div class="cards"><div class="card"><div class="k">Artikel nachbestellen</div><div class="v">${low.length}</div></div><div class="card"><div class="k">Bestellwert</div><div class="v">${eur(low.reduce((a, r) => a + r.val, 0))}</div></div></div>
-  ${Object.entries(bySup).map(([s, rs]) => `<div class="panel"><h3>${esc(s)} · ${eur(rs.reduce((a, r) => a + r.val, 0))}</h3><table><thead><tr><th>Artikel</th><th>Bestand</th><th>Bestellen</th><th>Wert</th></tr></thead><tbody>${rs.map(r => `<tr><td>${esc(r.name || r.sku || '?')} <span class="muted">${esc(r.sku)}</span></td><td>${num(r.qty)}</td><td><b>${r.q}</b></td><td>${eur(r.val)}</td></tr>`).join('')}</tbody></table><button class="btn sm" data-copyorder="${esc(s)}">Bestelltext kopieren</button></div>`).join('') || (S.data.stock.length ? '<div class="panel muted">Alles über Meldebestand.</div>' : intro('inv_intel') + '<a class="btn primary" href="#/stock">Material & Lager</a>')}`;
+  ${Object.entries(bySup).map(([s, rs]) => `<div class="panel"><h3>${esc(s)} · ${eur(rs.reduce((a, r) => a + r.val, 0))}</h3><table><thead><tr><th>Artikel</th><th>Bestand</th><th>Bestellen</th><th>Wert</th>${sup ? '<th>Günstigster Lieferant</th>' : ''}</tr></thead><tbody>${rs.map(r => `<tr><td>${esc(r.name || r.sku || '?')} <span class="muted">${esc(r.sku)}</span></td><td>${num(r.qty)}</td><td><b>${r.q}</b></td><td>${eur(r.val)}</td>${sup ? `<td>${r.best ? `${esc(r.best.supplier)} · ${eur(r.best.price)}${num(r.unitCost) > num(r.best.price) ? ` <span class="pill p-green">spart ${eur((num(r.unitCost) - num(r.best.price)) * r.q)}</span>` : ''}` : '<span class="muted">kein Angebot</span>'}</td>` : ''}</tr>`).join('')}</tbody></table><button class="btn sm" data-copyorder="${esc(s)}">Bestelltext kopieren</button></div>`).join('') || (S.data.stock.length ? '<div class="panel muted">Alles über Meldebestand.</div>' : intro('inv_intel') + '<a class="btn primary" href="#/stock">Material & Lager</a>')}`;
 };
 const STAGES = ['Anfrage', 'Angebot', 'Auftrag', 'In Arbeit', 'Abgeschlossen', 'Verloren'];
 function moveOrder(id, status) { const o = S.data.orders.find(x => x.id === id); if (!o || !STAGES.includes(status)) return false; o.status = status; save(); return true; }
@@ -892,9 +930,10 @@ V.supply = () => {
 };
 V.revenue = () => {
   if (!has('revpilot')) return lockedView('revpilot');
-  const p = S.settings.rev, sc = [['Vorsichtig', { ...p, newPm: num(p.newPm) * .5, churn: num(p.churn) * 1.5 }], ['Basis', p], ['Optimistisch', { ...p, newPm: num(p.newPm) * 1.5, churn: num(p.churn) * .7 }]].map(([n, q]) => [n, revenuePlan(q)]);
+  const iv = invRevenue(), auto = !!iv && S.settings.revInv !== false, dis = auto ? ' disabled' : '';
+  const p = auto ? { ...S.settings.rev, price: iv.price, start: iv.start, newPm: iv.newPm } : S.settings.rev, sc = [['Vorsichtig', { ...p, newPm: num(p.newPm) * .5, churn: num(p.churn) * 1.5 }], ['Basis', p], ['Optimistisch', { ...p, newPm: num(p.newPm) * 1.5, churn: num(p.churn) * .7 }]].map(([n, q]) => [n, revenuePlan(q)]);
   const base = sc[1][1];
-  return `<div class="panel"><h3>Annahmen</h3><div class="fgrid"><label>Preis pro Kunde und Monat €<input data-rev="price" type="number" value="${esc(p.price)}"></label><label>Kunden heute<input data-rev="start" type="number" value="${esc(p.start)}"></label><label>Neukunden pro Monat<input data-rev="newPm" type="number" value="${esc(p.newPm)}"></label><label>Kündigungsquote % pro Monat<input data-rev="churn" type="number" value="${esc(p.churn)}"></label></div></div>
+  return `${iv ? `<div class="panel small" id="revInvBox"><label><input type="checkbox" id="revInv"${auto ? ' checked' : ''}> <span>Mit echten Rechnungsumsätzen rechnen (letzte 3 volle Monate)</span></label><div class="muted"><span>Rechnungen</span>: ${iv.n} · <span>Umsatz netto je Monat</span>: ${eur(iv.net)} · <span>Kündigungsquote bleibt deine Eingabe</span></div></div>` : ''}<div class="panel"><h3>Annahmen</h3><div class="fgrid"><label>Preis pro Kunde und Monat €<input data-rev="price" type="number" value="${esc(p.price)}"${dis}></label><label>Kunden heute<input data-rev="start" type="number" value="${esc(p.start)}"${dis}></label><label>Neukunden pro Monat<input data-rev="newPm" type="number" value="${esc(p.newPm)}"${dis}></label><label>Kündigungsquote % pro Monat<input data-rev="churn" type="number" value="${esc(p.churn)}"></label></div></div>
   <div class="cards">${sc.map(([n, r]) => `<div class="card"><div class="k">${n} – Monat 12</div><div class="v">${eur(r[11].mrr)}</div><div class="s">${Math.round(r[11].c)} Kunden · 12 Monate ${eur(r[11].cum)}</div></div>`).join('')}</div>
   <p class="muted small">Vorsichtig = halb so viele Neukunden, 1,5-fache Kündigungsquote. Optimistisch = 1,5-fache Neukunden, 0,7-fache Kündigungsquote. Rechnung: Kunden × (1 − Kündigungsquote) + Neukunden, jeden Monat.</p>
   <div class="panel" style="padding:0;overflow:auto"><table><thead><tr><th>Monat</th><th>Kunden</th><th>Monatsumsatz</th><th>Kumuliert</th></tr></thead><tbody>${base.map(r => `<tr><td data-l="Monat">${r.m}</td><td data-l="Kunden">${f1(r.c)}</td><td data-l="Monatsumsatz">${eur(r.mrr)}</td><td data-l="Kumuliert">${eur(r.cum)}</td></tr>`).join('')}</tbody></table></div>`;
@@ -1190,9 +1229,9 @@ function bind() {
   on('#tStart', () => { S.timer = { start: Date.now(), customer: $('#tCust').value.trim(), project: $('#tProj').value.trim(), desc: $('#tDesc').value.trim() }; save(); render(); }); on('#tStop', () => { timeStop(); render(); toast('Zeit gespeichert'); }); on('#tCancel', () => { if (confirm('Timer verwerfen?')) { S.timer = null; save(); render(); } });
   on('[data-billtime]', e => { const inv = billTime(e.currentTarget.dataset.billtime); if (inv) { invEditor(inv.id); toast('Rechnung ' + inv.no + ' erstellt'); } }); on('[data-edit]', e => editRow(r, e.currentTarget.dataset.edit));
   on('[data-done]', e => { const t = S.data.tasks.find(x => x.id === e.currentTarget.dataset.done); t.done = e.currentTarget.checked; save(); render(); });
-  on('[data-rev]', e => { S.settings.rev[e.currentTarget.dataset.rev] = num(e.currentTarget.value); save(); render(); });
+  on('#revInv', e => { S.settings.revInv = e.currentTarget.checked; save(); render(); }); on('[data-rev]', e => { S.settings.rev[e.currentTarget.dataset.rev] = num(e.currentTarget.value); save(); render(); });
   on('#icsAll,[data-ics]', () => { const it = deadlines(); if (!it.length) return toast('Keine Fristen'); S.icsAt = today(); save(); if (route() === 'dashboard') render(); download(S.brand.name.replace(/\W+/g, '_') + '_Fristen.ics', toIcs(it), 'text/calendar'); toast(it.length + ' Termine exportiert'); });
-  on('#csvImp', csvDialog);
+  on('#csvImp', csvDialog); on('#rentFin', e => { S.settings.rentFin = e.currentTarget.checked; save(); render(); });
   on('[data-dup]', e => { const c = dupInvoice(e.currentTarget.dataset.dup); render(); toast(c.no + ' angelegt'); invEditor(c.id); });
   on('[data-dun]', e => { const i = S.data.invoices.find(x => x.id === e.currentTarget.dataset.dun); i.dunned = (i.dunned || 0) + 1; (i.log = i.log || []).push(today() + ' Zahlungserinnerung ' + i.dunned); save(); });
   on('#invCsv', () => download('nexus-invoices-' + today() + '.csv', invCsv(), 'text/csv;charset=utf-8')); on('[data-hist]', e => custHistory(e.currentTarget.dataset.hist)); on('[data-paid]', e => { const i = S.data.invoices.find(x => x.id === e.currentTarget.dataset.paid); if (i.payments?.length) i.payments.push({ date: today(), amount: balance(i) }); i.status = 'bezahlt'; i.paidAt = today(); save(); render(); toast('Als bezahlt markiert'); });
@@ -1221,7 +1260,7 @@ function bind() {
   on('[data-sh]', e => { S.data.shifts[V.shifts.week][e.currentTarget.dataset.sh] = e.currentTarget.value; save(); render(); });
   on('#wprev', () => { V.shifts.week = addDays(V.shifts.week, -7); render(); }); on('#wnext', () => { V.shifts.week = addDays(V.shifts.week, 7); render(); });
   on('#wcopy', () => { const prev = S.data.shifts[addDays(V.shifts.week, -7)] || {}; const cur = S.data.shifts[V.shifts.week] = {}; for (const k in prev) { const id = k.slice(0, -10), d = k.slice(-10); cur[id + addDays(d, 7)] = prev[k]; } save(); render(); });
-  on('[data-copyorder]', e => { const s = e.currentTarget.dataset.copyorder; const rs = S.data.stock.filter(r => (r.supplier || 'ohne Lieferant') === s && num(r.qty) <= num(r.reorder)); const li = rs.map(r => `- ${Math.max(0, (num(r.target) || num(r.reorder) * 2) - num(r.qty))} × ${tEN(r.name || r.sku || '?')} (${r.sku || ''})`).join('\n'), txt = NX_LANG === 'en' ? `Hello,\n\nwe would like to order:\n${li}\n\nThank you\n${S.user.name}` : `Guten Tag,\n\nwir bestellen:\n${li}\n\nVielen Dank\n${S.user.name}`; navigator.clipboard?.writeText(txt); modal(`<h3>Bestelltext</h3><textarea rows="10">${esc(txt)}</textarea><button class="btn" onclick="closeModal()">Schließen</button>`); });
+  on('[data-copyorder]', e => { const s = e.currentTarget.dataset.copyorder; const rs = S.data.stock.filter(r => (r.supplier || 'ohne Lieferant') === s && num(r.qty) <= num(r.reorder)); const li = rs.map(r => `- ${orderQty(r)} × ${tEN(r.name || r.sku || '?')} (${r.sku || ''})`).join('\n'), txt = NX_LANG === 'en' ? `Hello,\n\nwe would like to order:\n${li}\n\nThank you\n${S.user.name}` : `Guten Tag,\n\nwir bestellen:\n${li}\n\nVielen Dank\n${S.user.name}`; navigator.clipboard?.writeText(txt); modal(`<h3>Bestelltext</h3><textarea rows="10">${esc(txt)}</textarea><button class="btn" onclick="closeModal()">Schließen</button>`); });
   on('[data-ind]', e => { const b = INDUSTRY[e.currentTarget.dataset.ind]; if (!biz()) return; b.services.forEach(s => { if (!S.data.services.some(x => x.name === s[0])) S.data.services.push({ id: uid(), name: s[0], price: s[1], cost: s[2], unit: s[3] }); }); save(); toast('Leistungen übernommen'); location.hash = '#/services'; });
   on('#inGo', () => { const t = $('#inText').value.trim(); if (!t) return; const { c, result } = processInbox(t); $('#inOut').innerHTML = `<div class="note" style="margin-top:10px">Erkannt: <b>${esc(c.type)}</b>${c.amount ? ' · Betrag ' + eur(c.amount) : ''}${c.dates.length ? ' · Daten ' + c.dates.map(fmtD).join(', ') : ''}${c.email ? ' · ' + esc(c.email) : ''}${c.name ? ' · ' + esc(c.name) : ''}<br>→ ${esc(result)}</div>`; $('#inText').value = ''; });
   on('#inAI', async () => { const t = $('#inText').value.trim(); if (!t) return; $('#inOut').innerHTML = '<p class="muted">KI arbeitet …</p>'; try { const a = await askLLM('Fasse diese geschäftliche Nachricht auf Deutsch in 3 Stichpunkten zusammen und schlage eine kurze, höfliche Antwort vor:\n\n' + t); $('#inOut').innerHTML = `<div class="note" style="margin-top:10px;white-space:pre-wrap">${esc(a)}</div>`; } catch (err) { $('#inOut').innerHTML = `<div class="note">Fehler: ${esc(err.message)}</div>`; } });
