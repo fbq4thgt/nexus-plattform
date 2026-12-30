@@ -11,18 +11,19 @@
 <meta property="og:description" content="Bank CSV import with subscription detection, contracts with notice reminders, quotes → invoices, job board, stock. No account, no server, offline.">
 <meta property="og:image" content="https://fbq4thgt.github.io/nexus-plattform/assets/shot_dashboard.png">
 <meta name="twitter:card" content="summary_large_image">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('nexus.theme') || 'dark'; } catch (e) { document.documentElement.dataset.theme = 'dark'; }</script>
 <link rel="stylesheet" href="../assets/nexus.css">
 <link rel="stylesheet" href="app.css">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#0f172a">
+<meta name="theme-color" content="#0b0916">
 </head>
 <body>
 <a class="skip" href="#/" onclick="event.preventDefault();document.getElementById('view').focus()">Zum Inhalt springen</a>
 <div id="shell">
   <aside id="side">
-    <div id="brand"><span id="brandName">NEXUS</span><small id="brandSub">One platform.</small></div>
+    <div id="brand"><span id="brandMark" aria-hidden="true">N</span><span id="brandName">NEXUS</span><small id="brandSub">One platform.</small></div>
     <nav id="menu" aria-label="Hauptmenü"></nav>
     <a id="helpLink" href="../help/index.html" target="_blank" rel="noopener" hidden>Hilfe-Center ↗</a>
   </aside>
@@ -34,6 +35,7 @@
       <input id="search" placeholder="Suchen …" aria-label="Suchen">
       <button id="palBtn" class="btn sm" title="Alles durchsuchen (Strg+K)">Strg+K</button>
       <button id="installBtn" class="btn sm primary" hidden>App installieren</button>
+      <div id="themeSw" role="group" aria-label="Darstellung"><button type="button" data-theme-set="light">Hell</button><button type="button" data-theme-set="dark">Dunkel</button><button type="button" data-theme-set="cyber">Cyber</button></div>
       <span id="who"></span>
     </header>
     <section id="view" tabindex="-1"></section>
@@ -47,6 +49,9 @@
 <script src="app.js"></script>
 <script>if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
 let deferred; addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; installBtn.hidden = false; });
+// Darstellung: eigener Schlüssel nexus.theme (nicht in nexus.v1, nicht im Backup)
+const setTheme = t => { document.documentElement.dataset.theme = t; document.querySelectorAll('[data-theme-set]').forEach(b => b.setAttribute('aria-pressed', b.dataset.themeSet === t)); };
+setTheme(document.documentElement.dataset.theme); document.querySelectorAll('[data-theme-set]').forEach(b => b.onclick = () => { setTheme(b.dataset.themeSet); try { localStorage.setItem('nexus.theme', b.dataset.themeSet); } catch (e) {} });
 installBtn.onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; installBtn.hidden = true; };</script>
 </body>
 </html>

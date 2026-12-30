@@ -70,3 +70,8 @@ h1.hero{font-size:2.1rem;margin:4px 0 6px;max-width:680px;letter-spacing:-.01em}
 .checks{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;margin:4px 0;font-size:.9rem;font-weight:600}
 .best{border:2px solid var(--blue-s)}
 @media(max-width:640px){h1.hero{font-size:1.55rem}}
+/* Markenfarbe NEXUS violett (docs/DESIGN_SYSTEM.md): Wortmarke, Hauptknopf, Titel – Kontrast weiß auf #6d28d9 7:1 */
+.nav b{background:linear-gradient(135deg,#5b21b6,#8b5cf6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn.primary{background:linear-gradient(135deg,#5b21b6,#6d28d9);border-color:#5b21b6;box-shadow:0 4px 14px rgba(109,40,217,.25)}
+.title2xl{background:linear-gradient(135deg,#4c1d95,#7c3aed);-webkit-background-clip:text;background-clip:text;color:transparent}
+.bordered.r2xl{box-shadow:0 10px 40px rgba(76,29,149,.06)}
