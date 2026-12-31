@@ -19,8 +19,8 @@ const CURS = { EUR: '€', USD: '$', GBP: '£', CAD: 'CA$', AUD: 'A$', CHF: 'CHF
 const NF = {}; const eur = n => (NF[CUR] ||= new Intl.NumberFormat(LOC, { style: 'currency', currency: CUR })).format(Number(n) || 0);
 const num = v => Number(String(v ?? '').replace(',', '.')) || 0;
 const F1 = new Intl.NumberFormat(LOC, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), f1 = v => F1.format(Number(v) || 0);
-const DF = new Intl.DateTimeFormat(LOC), fmtD = s => s ? DF.format(parseD(s)) : '';
-const dueP = s => { const d = daysUntil(s); if (d === null) return ''; const c = d < 0 ? 'p-red' : d <= 14 ? 'p-amber' : 'p-green'; return `<span class="pill ${c}">${d < 0 ? 'seit ' + -d + ' T' : d === 0 ? 'heute' : 'in ' + d + ' T'}</span>`; };
+const DF = new Intl.DateTimeFormat(LOC), fmtD = s => { if (!s) return ''; const d = parseD(s); return isNaN(d) ? esc(s) : DF.format(d); }; // ungültiges Datum (CSV/Sicherung) zeigen statt Absturz
+const dueP = s => { const d = daysUntil(s); if (!Number.isFinite(d)) return ''; const c = d < 0 ? 'p-red' : d <= 14 ? 'p-amber' : 'p-green'; return `<span class="pill ${c}">${d < 0 ? 'seit ' + -d + ' T' : d === 0 ? 'heute' : 'in ' + d + ' T'}</span>`; };
 
 /* ---------- Pläne, Erweiterungen, Branchen ---------- */
 /* Versionen (einmalig, Gumroad hektarson). LIFE-Grundfunktionen sind immer kostenlos. */
@@ -36,7 +36,7 @@ const addonBuy = e => SHOP.single[e.id]?.url || buyUrl(SHOP.addons, e.n);
 // Pakete aus catalog/nexus_catalog.json (sync_catalog.py): Lizenzregel b:<id> schaltet genau inc frei. Nur Pakete mit status LIVE/RETIRED stehen hier; url nur bei LIVE.
 const BUNDLES = { 'bundle_household': { n: "Haushalts-Paket", inc: ["finance_ai", "claims", "estate", "travel"], p: '9,99 €', id: 'Hxd_R1-wUYO-vboh8z-D-g==', url: 'https://hektarson.gumroad.com/l/nexus-household-pack', ds: 'https://www.checkout-ds24.com/product/804175' }, 'bundle_freelancer': { n: "Freelancer-Paket", inc: ["invoice_auto", "opps", "revpilot", "finance_ai"], p: '19,99 €', id: 'USUCyDYRpDEQ9S9Zbtf9Uw==', url: 'https://hektarson.gumroad.com/l/nexus-freelancer-pack', ds: 'https://www.checkout-ds24.com/product/804177' }, 'bundle_trades': { n: "Handwerk- & Handel-Paket", inc: ["invoice_auto", "scheduler", "inv_intel", "supply", "tenders"], p: '29,99 €', id: '9ESW_yhM2mTETy8Ph66M-g==', url: 'https://hektarson.gumroad.com/l/nexus-trades-retail-pack', ds: 'https://www.checkout-ds24.com/product/804179' } }; // BUNDLES
 const TRIAL_DAYS = 7;
-const NX_BUILD = window.NX_BUILD = '29dbf73'; // NX_BUILD: tools_src/deploy.py setzt hier die Build-ID (Commit), live_check.py vergleicht sie
+const NX_BUILD = window.NX_BUILD = '08251f1'; // NX_BUILD: tools_src/deploy.py setzt hier die Build-ID (Commit), live_check.py vergleicht sie
 const help = (page, label) => NX_LANG === 'en' ? ` <a href="../help/${page}.html" target="_blank" rel="noopener">${label}</a>` : ''; // englisches Hilfe-Center
 const SITE = 'https://fbq4thgt.github.io/nexus-plattform/'; // öffentliche Startseite zum Weiterempfehlen
 const EXT = [
@@ -106,7 +106,7 @@ const M = {
   home: { area: 'LIFE', t: 'Zuhause & Garantien', f: { name: ['Gegenstand'], room: ['Raum'], bought: ['Kaufdatum', 'date'], price: ['Preis €', 'number'], warranty: ['Garantie (Monate)', 'number'], maint: ['Wartung alle (Monate)', 'number'], last: ['Letzte Wartung', 'date'] },
     cols: r => { const w = r.bought && r.warranty ? addMonths(r.bought, num(r.warranty)) : ''; const m = r.maint ? addMonths(r.last || r.bought || today(), num(r.maint)) : ''; return [esc(r.name), esc(r.room), eur(r.price), w ? fmtD(w) + ' ' + dueP(w) : '–', m ? fmtD(m) + ' ' + dueP(m) : '–']; }, h: ['Gegenstand', 'Raum', 'Preis', 'Garantie bis', 'Wartung fällig'] },
   pets: { area: 'LIFE', t: 'Haustiere', f: { name: ['Name'], species: ['Tierart'], birthday: ['Geburtstag', 'date'], vet: ['Tierarzt'], food: ['Futter / Menge'], vaccine: ['Nächste Impfung'], vaccineDue: ['Impfung fällig', 'date'], emergency: ['Notfallinfo', 'textarea'] },
-    cols: r => [esc(r.name), esc(r.species), r.birthday ? Math.floor(-daysUntil(r.birthday) / 365.25) + ' J.' : '', esc(r.vet), esc(r.vaccine) + ' ' + (r.vaccineDue ? fmtD(r.vaccineDue) + ' ' + dueP(r.vaccineDue) : '')], h: ['Name', 'Art', 'Alter', 'Tierarzt', 'Impfung'] },
+    cols: r => [esc(r.name), esc(r.species), Number.isFinite(daysUntil(r.birthday)) ? Math.floor(-daysUntil(r.birthday) / 365.25) + ' J.' : '', esc(r.vet), esc(r.vaccine) + ' ' + (r.vaccineDue ? fmtD(r.vaccineDue) + ' ' + dueP(r.vaccineDue) : '')], h: ['Name', 'Art', 'Alter', 'Tierarzt', 'Impfung'] },
   trips: { area: 'LIFE', t: 'Reisen', f: { dest: ['Reiseziel'], from: ['Von', 'date'], to: ['Bis', 'date'], kind: ['Reiseart', sel('Städtereise', 'Strand', 'Wandern', 'Geschäftsreise', 'Winter')], budget: ['Budget €', 'number'], spent: ['Ausgegeben €', 'number'], bookings: ['Buchungen / Bestätigungen', 'textarea'], packing: ['Packliste', 'textarea'] },
     cols: r => { const p = num(r.budget) ? num(r.spent) / num(r.budget) : 0; return [esc(r.dest), fmtD(r.from) + '–' + fmtD(r.to), dueP(r.from), eur(r.spent) + ' / ' + eur(r.budget) + ` <span class="pill ${p > 1 ? 'p-red' : p > .85 ? 'p-amber' : 'p-green'}">${Math.round(p * 100)} %</span>`]; }, h: ['Reiseziel', 'Zeitraum', 'Start', 'Budget'] },
   tasks: { area: 'LIFE', t: 'Termine & Aufgaben', f: { title: ['Aufgabe'], due: ['Fällig', 'date'], owner: ['Wer'], done: ['Erledigt', 'checkbox'], source: ['Quelle'] },
@@ -198,6 +198,12 @@ function normalize(s) {
   }
   b.custom = {}; for (const [k, c] of Object.entries(isObj(s.custom) ? s.custom : {})) if (/^x_[a-z0-9_]{0,30}$/.test(k) && isObj(c) && isObj(c.f) && Object.entries(c.f).every(([f, x]) => /^[a-z][a-z0-9_]{0,30}$/i.test(f) && Array.isArray(x))) b.custom[k] = { area: 'CUSTOM', t: String(c.t ?? k), f: c.f, dev: String(c.dev ?? '') }; // nur bekannte Felder (z. B. kein ext → lockedView)
   for (const k in b.custom) b.data[k] ??= [];
+  // Feldtypen aus fremden/alten Sicherungen angleichen: Text/Datum als Text, Zahl/Haken nie Objekt (sonst z. B. date.startsWith → Absturz)
+  for (const [k, d] of [...Object.entries(M), ...Object.entries(b.custom)]) if (Array.isArray(b.data[k]) && isObj(d.f)) for (const [f, x] of Object.entries(d.f)) {
+    const t = Array.isArray(x) ? x[1] : null, txt = t !== 'number' && t !== 'checkbox';
+    for (const r of b.data[k]) { const v = r[f]; if (v == null) continue; if (typeof v === 'object') delete r[f]; else if (txt && typeof v !== 'string') r[f] = String(v); }
+  }
+  b.data.invoices.forEach(i => { i.items = Array.isArray(i.items) ? i.items.filter(isObj) : []; }); // Rechnung ohne Positionen (Altdaten) → invTotal stürzte ab
   b.lic = b.lic.filter(isObj); b.rules = fixRows(b.rules); b.agents = fixRows(b.agents); b.agents.forEach(a => { if (!Array.isArray(a.rules)) a.rules = []; });
   for (const r of d.rules) if (!b.rules.some(x => x.trigger === r.trigger)) b.rules.push(r);
   return b;
@@ -337,7 +343,8 @@ const TRIG = {
   claimDue: { n: 'Frist Reklamation / Erstattung', ext: 'claims', items: () => S.data.claims.filter(r => r.due && !['erstattet', 'abgelehnt'].includes(r.status)).map(r => ({ id: r.id + r.due, date: r.due, t: `Nachhaken: ${r.title} bei ${r.party || 'Gegenüber'} (${eur(r.amount)})` })) },
   estateRenew: { n: 'Verlängerung digitaler Wert', ext: 'estate', items: () => S.data.estate.filter(r => r.renew).map(r => ({ id: r.id + r.renew, date: r.renew, t: `Verlängern oder kündigen: ${r.name} (${eur(r.cost)}/Jahr)` })) },
   budgetOver: { n: 'Monatsbudget überschritten', items: () => budgetStatus().filter(b => b.over).map(b => ({ id: b.cat + today().slice(0, 7), date: today(), t: `Budget ${b.cat} überschritten: ${eur(b.spent)} von ${eur(b.budget)}` })) },
-  oppDue: { n: 'Nächster Schritt einer Chance', ext: 'opps', items: () => S.data.opps.filter(r => r.due).map(r => ({ id: r.id + r.due, date: r.due, t: `Chance nachfassen: ${r.title}` + (r.next ? ` – ${r.next}` : '') })) },
+  // Chance aus TenderRadar mit unveränderter Abgabefrist: die Frist meldet tenderDue (sonst doppelt, und nach „abgegeben“ noch „Angebot abgeben“)
+  oppDue: { n: 'Nächster Schritt einer Chance', ext: 'opps', items: () => S.data.opps.filter(r => r.due && !(r.tender && has('tenders') && S.data.tenders.some(t => t.id === r.tender && t.deadline === r.due))).map(r => ({ id: r.id + r.due, date: r.due, t: `Chance nachfassen: ${r.title}` + (r.next ? ` – ${r.next}` : '') })) },
   skillDue: { n: 'Lernziel-Termin', ext: 'skills', items: () => S.data.skills.filter(r => r.deadline && !skillPlan(r).done).map(r => ({ id: r.id + r.deadline, date: r.deadline, t: `Lernziel ${r.skill}: Stufe ${num(r.target)} erreichen` })) },
   rentOpen: { n: 'Miete offen', ext: 'realestate', items: () => S.data.properties.map(r => [r, rentState(r)]).filter(([, st]) => st.overdue > 0).map(([r, st]) => ({ id: r.id + st.paidUntil, date: today(), t: `Miete offen: ${r.tenant} (${r.object}) – ${st.overdue} Monat(e)` })) },
 };
@@ -447,7 +454,7 @@ function runRules(ids) {
   for (const r of S.rules) {
     if (!r.on || (ids && !ids.includes(r.id))) continue; const T = TRIG[r.trigger]; if (!T || (T.ext && !has(T.ext))) continue;
     for (const it of T.items()) {
-      if (!it.date || daysUntil(it.date) > num(r.days)) continue;
+      if (!it.date || !(daysUntil(it.date) <= num(r.days))) continue; // ungültiges Datum (NaN) → keine Aufgabe
       const key = r.trigger + ':' + it.id;
       if (keys.has(key)) continue; keys.add(key);
       S.data.tasks.push({ id: uid(), key, title: it.t, due: it.date < today() ? today() : it.date, owner: S.user.name || '', done: false, source: 'Automation: ' + T.n });
@@ -873,11 +880,11 @@ V.shifts = () => {
   const plan = S.data.shifts[wk] ||= {};
   // Englisch: kurze Kürzel + Legende (gespeicherte Werte F/S/N/T/H/U/K bleiben); USA mit 12-Stunden-Zeiten
   const en = NX_LANG === 'en', SE = { '': ['–', 'off'], F: ['E', 'Early ' + (US ? '6am–2pm' : '06–14')], S: ['L', 'Late ' + (US ? '2pm–10pm' : '14–22')], N: ['N', 'Night ' + (US ? '10pm–6am' : '22–06')], T: ['D', 'Day ' + (US ? '9am–5pm' : '09–17')], H: ['H', 'Half shift, 4 h'], U: ['V', 'Vacation'], K: ['SK', 'Sick'] };
-  const rows = S.data.employees.map(e => { const h = days.reduce((a, d) => a + SH[plan[e.id + d] || ''][1], 0); const over = num(e.maxHours) && h > num(e.maxHours); return `<tr><td>${esc(e.name)}<br><span class="muted small">${esc(e.role)}</span></td>${days.map(d => `<td><select data-sh="${e.id + d}">${Object.entries(SH).map(([k, v]) => `<option value="${k}" ${plan[e.id + d] === k ? 'selected' : ''}${en ? ` title="${SE[k][1]}"` : ''}>${en ? SE[k][0] : v[0]}</option>`).join('')}</select></td>`).join('')}<td><span class="pill ${over ? 'p-red' : 'p-green'}">${h} h</span></td><td>${eur(h * num(e.rate))}</td></tr>`; });
+  const rows = S.data.employees.map(e => { const h = days.reduce((a, d) => a + (SH[plan[e.id + d]] || SH[''])[1], 0); const over = num(e.maxHours) && h > num(e.maxHours); return `<tr><td>${esc(e.name)}<br><span class="muted small">${esc(e.role)}</span></td>${days.map(d => `<td><select data-sh="${e.id + d}">${Object.entries(SH).map(([k, v]) => `<option value="${k}" ${plan[e.id + d] === k ? 'selected' : ''}${en ? ` title="${SE[k][1]}"` : ''}>${en ? SE[k][0] : v[0]}</option>`).join('')}</select></td>`).join('')}<td><span class="pill ${over ? 'p-red' : 'p-green'}">${h} h</span></td><td>${eur(h * num(e.rate))}</td></tr>`; });
   const cover = days.map(d => S.data.employees.filter(e => ['F', 'S', 'N', 'T', 'H'].includes(plan[e.id + d])).length);
   return `<div class="toolbar"><button class="btn" id="wprev">← Woche</button><b>KW ab ${fmtD(wk)}</b><button class="btn" id="wnext">Woche →</button><button class="btn" id="wcopy">Vorwoche übernehmen</button><button class="btn" onclick="window.print()">Drucken</button></div>
   <div class="panel shift" style="overflow:auto;padding:0"><table><thead><tr><th>Mitarbeiter</th>${days.map(d => `<th>${parseD(d).toLocaleDateString(LOC, { weekday: 'short', day: '2-digit', month: '2-digit' })}</th>`).join('')}<th>Std</th><th>Kosten</th></tr></thead><tbody>${rows.join('') || `<tr><td colspan="10">${intro('scheduler')}<a class="btn primary" href="#/employees">Mitarbeiter anlegen</a></td></tr>`}
-  <tr><td class="muted">Besetzt</td>${cover.map(c => `<td>${c}</td>`).join('')}<td></td><td><b>${eur(S.data.employees.reduce((a, e) => a + days.reduce((x, d) => x + SH[plan[e.id + d] || ''][1], 0) * num(e.rate), 0))}</b></td></tr></tbody></table></div>${en ? `<p class="small muted" id="shLegend">${Object.entries(SE).filter(([k]) => k).map(([, [c, l]]) => `<b>${c}</b> ${l}`).join(' · ')}</p>` : ''}`;
+  <tr><td class="muted">Besetzt</td>${cover.map(c => `<td>${c}</td>`).join('')}<td></td><td><b>${eur(S.data.employees.reduce((a, e) => a + days.reduce((x, d) => x + (SH[plan[e.id + d]] || SH[''])[1], 0) * num(e.rate), 0))}</b></td></tr></tbody></table></div>${en ? `<p class="small muted" id="shLegend">${Object.entries(SE).filter(([k]) => k).map(([, [c, l]]) => `<b>${c}</b> ${l}`).join(' · ')}</p>` : ''}`;
 };
 function mondayOf(s) { const d = parseD(s); const w = (d.getDay() + 6) % 7; d.setDate(d.getDate() - w); return iso(d); }
 V.reorder = () => {
