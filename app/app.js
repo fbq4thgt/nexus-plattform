@@ -36,7 +36,7 @@ const addonBuy = e => SHOP.single[e.id]?.url || buyUrl(SHOP.addons, e.n);
 // Pakete aus catalog/nexus_catalog.json (sync_catalog.py): Lizenzregel b:<id> schaltet genau inc frei. Nur Pakete mit status LIVE/RETIRED stehen hier; url nur bei LIVE.
 const BUNDLES = { 'bundle_household': { n: "Haushalts-Paket", inc: ["finance_ai", "claims", "estate", "travel"], p: '9,99 €', id: 'Hxd_R1-wUYO-vboh8z-D-g==', url: 'https://hektarson.gumroad.com/l/nexus-household-pack', ds: 'https://www.checkout-ds24.com/product/804175' }, 'bundle_freelancer': { n: "Freelancer-Paket", inc: ["invoice_auto", "opps", "revpilot", "finance_ai"], p: '19,99 €', id: 'USUCyDYRpDEQ9S9Zbtf9Uw==', url: 'https://hektarson.gumroad.com/l/nexus-freelancer-pack', ds: 'https://www.checkout-ds24.com/product/804177' }, 'bundle_trades': { n: "Handwerk- & Handel-Paket", inc: ["invoice_auto", "scheduler", "inv_intel", "supply", "tenders"], p: '29,99 €', id: '9ESW_yhM2mTETy8Ph66M-g==', url: 'https://hektarson.gumroad.com/l/nexus-trades-retail-pack', ds: 'https://www.checkout-ds24.com/product/804179' } }; // BUNDLES
 const TRIAL_DAYS = 7;
-const NX_BUILD = window.NX_BUILD = '08251f1'; // NX_BUILD: tools_src/deploy.py setzt hier die Build-ID (Commit), live_check.py vergleicht sie
+const NX_BUILD = window.NX_BUILD = '7678800'; // NX_BUILD: tools_src/deploy.py setzt hier die Build-ID (Commit), live_check.py vergleicht sie
 const help = (page, label) => NX_LANG === 'en' ? ` <a href="../help/${page}.html" target="_blank" rel="noopener">${label}</a>` : ''; // englisches Hilfe-Center
 const SITE = 'https://fbq4thgt.github.io/nexus-plattform/'; // öffentliche Startseite zum Weiterempfehlen
 const EXT = [
@@ -477,7 +477,7 @@ function extractContract(text) {
   const term = t.match(/(?:(?:mindest)?laufzeit|minimum term|contract term|initial term)[^.\d]{0,30}(\d{1,2})\s*(?:monat|month)/i); if (term) out.term = +term[1];
   const ren = t.match(/(?:verlängert sich|renews?|extends?)[^.\d]{0,40}(\d{1,2})\s*(?:monat|month)/i); if (ren) out.renew = +ren[1];
   const n = t.match(/(?:kündigungsfrist|notice period|notice)[^.\d]{0,30}(\d{1,2})\s*(tag|woche|monat|day|week|month)/i) || t.match(/()(\d{1,2})\s*(day|week|month)s?'?\s+(?:written\s+)?notice/i);
-  if (n) { const [k, u] = n[1] ? [n[1], n[2]] : [n[2], n[3]]; out.notice = +k * ({ tag: 1, day: 1, woche: 7, week: 7, monat: 30, month: 30 }[u.toLowerCase()]); }
+  if (n) { const [k, u] = n[1] ? [n[1], n[2]] : [n[2], n[3]]; out.notice = +k * ({ tag: 1, day: 1, woche: 7, week: 7, monat: 31, month: 31 }[u.toLowerCase()]); } // 31: lieber etwas zu früh kündigen als zu spät (3 Monate sind bis zu 92 Tage)
   const st = t.match(/(?:beginn|ab dem|startet am|vertragsbeginn|start date|starting|starts on|commencing|effective)([^\d]{0,20}.{0,12})/i);
   const sd = (st && datesIn(st[1])[0]) || datesIn(t)[0]; if (sd) out.start = sd;
   // Firmenname: Folge großgeschriebener Wörter nach dem Stichwort, Rechtsform am Ende weg
